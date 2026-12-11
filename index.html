@@ -1,0 +1,3559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>STICKMAN FIGHT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Orbitron:wght@600;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        #gearItemsList, #gearItemsList * {
+            touch-action: pan-y !important;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #07060a;
+            font-family: 'Rajdhani', sans-serif;
+            color: #f8fafc;
+        }
+        .font-dojo { font-family: 'Cinzel', serif; }
+        .font-arcade { font-family: 'Orbitron', sans-serif; }
+
+        /* Guaranteed Automatic Landscape Container */
+        #app-root {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #07060a;
+            transform-origin: center center;
+        }
+        body.portrait-rotated #app-root {
+            width: 100vh;
+            height: 100vw;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(90deg);
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+        }
+
+        /* Clean Shadow-Dojo Glass UI */
+        .dojo-panel {
+            background: linear-gradient(160deg, rgba(16, 14, 24, 0.90), rgba(8, 7, 14, 0.95));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1.5px solid rgba(251, 191, 36, 0.35);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(251, 191, 36, 0.05);
+        }
+
+        .gear-btn {
+            background: linear-gradient(155deg, rgba(22, 19, 34, 0.92), rgba(10, 9, 18, 0.96));
+            border: 1.5px solid rgba(251, 191, 36, 0.42);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.72);
+            transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+        }
+        .gear-btn:hover {
+            border-color: #fbbf24;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+        }
+        .gear-btn:active {
+            transform: scale(0.97);
+        }
+
+        .fight-cta {
+            background: linear-gradient(135deg, #dc2626 0%, #ea580c 55%, #f59e0b 100%);
+            border: 2px solid #fde68a;
+            box-shadow: 0 8px 28px rgba(220, 38, 38, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+            transition: transform 0.14s ease, filter 0.14s ease;
+        }
+        .fight-cta:hover {
+            filter: brightness(1.1);
+            transform: translateY(-2px) scale(1.02);
+        }
+        .fight-cta:active {
+            transform: scale(0.97);
+        }
+
+        /* Large Ergonomic Circular Action Buttons */
+        .circle-btn {
+            border-radius: 9999px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.78), inset 0 2px 5px rgba(255, 255, 255, 0.35), inset 0 -4px 8px rgba(0, 0, 0, 0.5);
+            transition: transform 0.06s ease, filter 0.06s ease;
+            cursor: pointer;
+        }
+        .circle-btn.pressed {
+            transform: scale(0.89);
+            filter: brightness(1.28);
+        }
+
+        .btn-punch {
+            width: 78px;
+            height: 78px;
+            background: radial-gradient(circle at 32% 28%, #f87171, #dc2626 60%, #7f1d1d 100%);
+            border: 3px solid #fecaca;
+            color: #ffffff;
+        }
+        .btn-kick {
+            width: 78px;
+            height: 78px;
+            background: radial-gradient(circle at 32% 28%, #38bdf8, #0284c7 60%, #0c4a6e 100%);
+            border: 3px solid #bae6fd;
+            color: #ffffff;
+        }
+        .btn-special {
+            width: 68px;
+            height: 68px;
+            background: radial-gradient(circle at 32% 28%, #fde047, #d97706 60%, #78350f 100%);
+            border: 3px solid #fef9c3;
+            color: #1e1b4b;
+        }
+
+        .chi-ready-pulse {
+            animation: chiGlow 0.9s infinite alternate;
+        }
+        @keyframes chiGlow {
+            0% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.7), inset 0 2px 5px rgba(255, 255, 255, 0.5); }
+            100% { box-shadow: 0 0 30px rgba(56, 189, 248, 1), inset 0 2px 10px rgba(255, 255, 255, 0.9); transform: scale(1.05); }
+        }
+
+        .custom-scroll {
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-y: contain;
+            min-height: 0;
+            scrollbar-width: thin;
+            scrollbar-color: #fbbf24 rgba(15, 23, 42, 0.75);
+        }
+        .custom-scroll::-webkit-scrollbar { width: 8px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.75); border-radius: 9999px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #fbbf24, #d97706); border-radius: 9999px; border: 1px solid rgba(255, 255, 255, 0.25); }
+
+        @keyframes bannerZoom {
+            0% { transform: scale(0.4); opacity: 0; }
+            65% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .banner-anim {
+            animation: bannerZoom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-root">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- ===================================================================
+             1. SIMPLE HOME INTERFACE (LIVE CHARACTER PREVIEW + 3 GEAR BUTTONS)
+             =================================================================== -->
+        <div id="homeOverlay" class="absolute inset-0 z-20 flex flex-col justify-between p-3 sm:p-5 pointer-events-none">
+            <!-- Top Bar: Title, Chapter Progress, Stickman Currency & Utility -->
+            <div class="w-full max-w-6xl mx-auto flex items-center justify-between gap-2 pointer-events-auto">
+                <div class="dojo-panel px-3.5 py-2 rounded-xl flex items-center gap-3">
+                    <div>
+                        <div class="font-dojo text-sm sm:text-lg font-black tracking-widest text-amber-200 leading-none">
+                            STICKMAN FIGHT
+                        </div>
+                        <div id="homeChapterProgress" class="text-[11px] sm:text-xs font-bold tracking-wider text-cyan-300 uppercase mt-1">
+                            CHAPTER 1: SUNSET BAMBOO DOJO - BODYGUARD 1/4
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <!-- Stickman Currency Counter -->
+                    <div class="dojo-panel px-3.5 py-1.5 rounded-xl flex items-center gap-2.5">
+                        <div class="w-6 h-6 rounded-full bg-gradient-to-br from-amber-300 to-amber-600 border border-amber-100 flex items-center justify-center font-arcade text-xs font-black text-slate-950 shadow">
+                            $
+                        </div>
+                        <div>
+                            <div class="text-[9px] font-bold tracking-widest text-amber-300/90 uppercase leading-none">STICKMAN CURRENCY</div>
+                            <div id="homeCurrencyText" class="font-arcade text-sm sm:text-base font-black text-white leading-tight">300</div>
+                        </div>
+                    </div>
+
+                    <button id="homeAudioBtn" title="Mute / Unmute" class="w-10 h-10 rounded-xl dojo-panel flex items-center justify-center text-amber-200 hover:text-white cursor-pointer text-base">
+                        <span id="homeAudioIcon">🔊</span>
+                    </button>
+                    <button id="homeFullscreenBtn" title="Fullscreen" class="w-10 h-10 rounded-xl dojo-panel flex items-center justify-center text-cyan-300 hover:text-white cursor-pointer text-base">
+                        <span>⛶</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Middle Area: Left 3 Gear Buttons & Right Next Challenger Info -->
+            <div class="w-full max-w-6xl mx-auto flex items-center justify-between my-auto">
+                <!-- Left: 3 Simple Gear Buttons -->
+                <div class="flex flex-col gap-3 pointer-events-auto w-44 sm:w-52">
+                    <button data-gear-tab="weapons" class="gear-btn px-3.5 py-3 rounded-xl flex items-center justify-between cursor-pointer text-left">
+                        <div>
+                            <div class="font-arcade text-xs sm:text-sm font-black tracking-wider text-white">WEAPONS</div>
+                            <div id="homeWeaponLabel" class="text-[11px] font-bold text-amber-400 uppercase truncate max-w-[140px]">BARE FISTS • LV 1</div>
+                        </div>
+                        <span class="text-amber-300 text-xs">▶</span>
+                    </button>
+
+                    <button data-gear-tab="belts" class="gear-btn px-3.5 py-3 rounded-xl flex items-center justify-between cursor-pointer text-left">
+                        <div>
+                            <div class="font-arcade text-xs sm:text-sm font-black tracking-wider text-white">BELTS</div>
+                            <div id="homeBeltLabel" class="text-[11px] font-bold text-cyan-300 uppercase truncate max-w-[140px]">CYAN BREEZE • LV 1</div>
+                        </div>
+                        <span class="text-cyan-300 text-xs">▶</span>
+                    </button>
+
+                    <button data-gear-tab="bandScarf" class="gear-btn px-3.5 py-3 rounded-xl flex items-center justify-between cursor-pointer text-left">
+                        <div>
+                            <div class="font-arcade text-xs sm:text-sm font-black tracking-wider text-white">BAND &amp; SCARF</div>
+                            <div id="homeBandLabel" class="text-[11px] font-bold text-rose-400 uppercase truncate max-w-[140px]">CRIMSON SHADOW • LV 1</div>
+                        </div>
+                        <span class="text-rose-400 text-xs">▶</span>
+                    </button>
+                </div>
+
+                <!-- Right: Next Challenger Card -->
+                <div class="flex flex-col dojo-panel p-3.5 sm:p-4 rounded-2xl w-44 sm:w-52 pointer-events-auto">
+                    <div class="text-[10px] font-arcade tracking-widest text-amber-400 uppercase">NEXT OPPONENT</div>
+                    <div id="homeOppName" class="font-dojo text-base sm:text-lg font-black text-white mt-0.5 leading-tight">DOJO ACOLYTE</div>
+                    <div id="homeOppRole" class="text-[11px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase mt-0.5">BODYGUARD 1 / 4</div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-700/80 flex justify-between items-center text-xs">
+                        <span class="text-slate-400 font-bold">WIN REWARD:</span>
+                        <span id="homeOppReward" class="font-arcade font-black text-amber-300">+150 SC</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Bar: Hero Stats Summary & Prominent FIGHT Button -->
+            <div class="w-full max-w-6xl mx-auto flex items-end justify-between gap-4">
+                <div class="dojo-panel px-4 py-2 rounded-xl flex items-center gap-3 sm:gap-4 text-xs sm:text-sm font-bold">
+                    <div>
+                        <span class="text-slate-400">ATK:</span>
+                        <span id="homeStatAtk" class="font-arcade text-rose-400 ml-1">10</span>
+                    </div>
+                    <span class="text-slate-600">|</span>
+                    <div>
+                        <span class="text-slate-400">HP:</span>
+                        <span id="homeStatHp" class="font-arcade text-cyan-300 ml-1">110</span>
+                    </div>
+                    <span class="text-slate-600">|</span>
+                    <div>
+                        <span class="text-slate-400">CRIT:</span>
+                        <span id="homeStatCrit" class="font-arcade text-amber-300 ml-1">10%</span>
+                    </div>
+                </div>
+
+                <button id="homeFightBtn" class="pointer-events-auto fight-cta px-9 sm:px-14 py-3.5 sm:py-4 rounded-2xl font-arcade text-base sm:text-xl font-black tracking-[0.2em] text-white uppercase cursor-pointer">
+                    FIGHT
+                </button>
+            </div>
+        </div>
+
+        <!-- ===================================================================
+             2. GEAR DRAWER MODAL (20 WEAPONS / 20 BELTS / 20 BAND & SCARF)
+             =================================================================== -->
+        <div id="gearModal" class="hidden absolute inset-0 z-30 flex items-center justify-end p-2 sm:p-4 bg-black/45 pointer-events-auto">
+            <div class="dojo-panel rounded-2xl w-full max-w-lg h-[92%] max-h-[92%] min-h-0 flex flex-col p-3.5 sm:p-4 overflow-hidden">
+                <div class="flex items-center justify-between pb-2.5 border-b border-slate-700/80 shrink-0">
+                    <div>
+                        <h2 id="gearModalTitle" class="font-arcade text-sm sm:text-lg font-black tracking-wider text-amber-300 uppercase">WEAPONS (20)</h2>
+                        <div class="text-[10px] sm:text-[11px] font-bold tracking-wider text-slate-300 uppercase">SCROLL ALL 20 • BUY, EQUIP &amp; UPGRADE (LV 1-3)</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <div class="px-2.5 py-1 rounded-lg bg-slate-950 border border-amber-400/50 font-arcade text-xs font-bold text-amber-300">
+                            <span id="modalCurrencyText">300</span> SC
+                        </div>
+                        <button id="closeGearModalBtn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold cursor-pointer">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scrollable 20-Item List + Quick Up/Down Scroll Controls -->
+                <div class="relative flex-1 min-h-0 flex gap-2 mt-2.5 overflow-hidden">
+                    <div id="gearItemsList" class="flex-1 min-h-0 h-full overflow-y-auto custom-scroll pr-1.5 pb-6 space-y-2">
+                        <!-- Dynamically populated with 52x52px thumbnail icons -->
+                    </div>
+
+                    <!-- Dedicated Quick Scroll Buttons for Effortless Browsing -->
+                    <div class="flex flex-col justify-between py-1 shrink-0">
+                        <button id="scrollGearUpBtn" title="Scroll Up" class="w-9 h-12 rounded-xl bg-slate-900/90 hover:bg-amber-500/25 active:scale-95 border border-amber-400/50 text-amber-300 font-arcade text-sm font-black flex items-center justify-center cursor-pointer shadow">
+                            ▲
+                        </button>
+                        <div id="gearScrollProgress" class="font-arcade text-[9px] font-bold text-slate-400 text-center leading-tight">
+                            1/20
+                        </div>
+                        <button id="scrollGearDownBtn" title="Scroll Down" class="w-9 h-12 rounded-xl bg-slate-900/90 hover:bg-amber-500/25 active:scale-95 border border-amber-400/50 text-amber-300 font-arcade text-sm font-black flex items-center justify-center cursor-pointer shadow">
+                            ▼
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================
+             3. IN-FIGHT HUD (HEALTH BARS, CHI ENERGY, ROUNDS & TIMER)
+             =================================================================== -->
+        <div id="fightHud" class="hidden absolute top-0 left-0 w-full z-20 pointer-events-none px-4 sm:px-8 pt-2.5">
+            <div class="max-w-5xl mx-auto flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-3 sm:gap-5">
+                    <!-- Player 1 -->
+                    <div class="flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-0.5 px-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-arcade text-xs sm:text-sm font-black tracking-wider text-cyan-300">SHADOW RYU</span>
+                                <div id="p1RoundsBox" class="flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rotate-45 border border-amber-400 bg-slate-950"></span>
+                                    <span class="w-2.5 h-2.5 rotate-45 border border-amber-400 bg-slate-950"></span>
+                                </div>
+                            </div>
+                            <span id="p1HpLabel" class="font-arcade text-xs font-bold text-white">100%</span>
+                        </div>
+                        <div class="w-full h-3.5 sm:h-4 bg-slate-950/90 border border-amber-400/80 p-0.5 relative overflow-hidden">
+                            <div id="p1HpTrail" class="absolute top-0.5 right-0.5 bottom-0.5 bg-rose-700 transition-all duration-500" style="width: 100%;"></div>
+                            <div id="p1HpBar" class="relative h-full bg-gradient-to-l from-amber-300 via-amber-500 to-emerald-400 ml-auto transition-all duration-100" style="width: 100%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Center Timer & Round -->
+                    <div class="flex flex-col items-center justify-center px-3 py-0.5 rounded-lg bg-slate-950/90 border border-amber-500/60 min-w-[68px]">
+                        <span id="fightRoundText" class="font-arcade text-[9px] font-bold tracking-widest text-amber-400">ROUND 1</span>
+                        <span id="fightTimerText" class="font-arcade text-xl sm:text-2xl font-black text-white leading-none">99</span>
+                    </div>
+
+                    <!-- Opponent -->
+                    <div class="flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-0.5 px-1">
+                            <span id="p2HpLabel" class="font-arcade text-xs font-bold text-white">100%</span>
+                            <div class="flex items-center gap-2">
+                                <div id="p2RoundsBox" class="flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rotate-45 border border-rose-400 bg-slate-950"></span>
+                                    <span class="w-2.5 h-2.5 rotate-45 border border-rose-400 bg-slate-950"></span>
+                                </div>
+                                <span id="p2NameLabel" class="font-arcade text-xs sm:text-sm font-black tracking-wider text-rose-400 uppercase">OPPONENT</span>
+                            </div>
+                        </div>
+                        <div class="w-full h-3.5 sm:h-4 bg-slate-950/90 border border-rose-500/80 p-0.5 relative overflow-hidden">
+                            <div id="p2HpTrail" class="absolute top-0.5 left-0.5 bottom-0.5 bg-amber-700 transition-all duration-500" style="width: 100%;"></div>
+                            <div id="p2HpBar" class="relative h-full bg-gradient-to-r from-amber-300 via-amber-500 to-emerald-400 transition-all duration-100" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chi Energy Meter + Controls -->
+                <div class="flex items-center justify-between gap-3">
+                    <div class="w-40 sm:w-56 flex flex-col gap-0.5">
+                        <div class="w-full h-2 bg-slate-950/90 border border-cyan-400/70 p-0.5 overflow-hidden">
+                            <div id="p1ChiBar" class="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-white transition-all duration-150" style="width: 35%;"></div>
+                        </div>
+                        <div class="flex justify-between text-[9px] font-arcade font-bold tracking-wider">
+                            <span id="p1ChiStatus" class="text-cyan-300">CHI ENERGY</span>
+                            <span id="p1ChiPct" class="text-white">35%</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 pointer-events-auto">
+                        <span id="comboCounterHud" class="hidden font-arcade text-xs sm:text-sm font-black text-amber-300 mr-2">2 HITS</span>
+                        <button id="fightAudioBtn" class="w-8 h-8 rounded-full dojo-panel flex items-center justify-center text-amber-200 text-xs cursor-pointer">
+                            <span id="fightAudioIcon">🔊</span>
+                        </button>
+                        <button id="fightPauseBtn" class="w-8 h-8 rounded-full dojo-panel flex items-center justify-center text-amber-200 text-xs font-arcade font-bold cursor-pointer">
+                            II
+                        </button>
+                    </div>
+
+                    <div class="w-40 sm:w-56 text-right text-[10px] font-bold tracking-widest text-slate-300 uppercase">
+                        HOLD BACK / IDLE = AUTO-BLOCK
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER ANNOUNCER BANNER -->
+        <div id="announcerOverlay" class="hidden absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-center">
+            <div id="bannerMain" class="font-dojo text-4xl sm:text-7xl font-black tracking-[0.18em] text-amber-100 drop-shadow-[0_4px_20px_rgba(0,0,0,0.95)] uppercase text-center px-4">
+                ROUND 1
+            </div>
+            <div id="bannerSub" class="font-arcade text-xs sm:text-lg font-bold tracking-[0.32em] text-cyan-300 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] uppercase mt-1">
+                FIGHT
+            </div>
+        </div>
+
+        <!-- ===================================================================
+             4. SHADOW FIGHT 2 FLOATING 4-WAY JOYSTICK + LARGE CIRCULAR BUTTONS
+             =================================================================== -->
+        <div id="combatControls" class="hidden absolute inset-0 z-20 pointer-events-none">
+            <!-- Left Half Touch Zone for Floating 4-Way Joystick -->
+            <div id="joyTouchZone" class="pointer-events-auto absolute bottom-0 left-0 w-1/2 h-3/4"></div>
+
+            <!-- Floating 4-Way Circular Joystick -->
+            <div id="floatingJoyBase" class="pointer-events-none absolute w-[124px] h-[124px] rounded-full border-2 border-amber-400/50 bg-slate-950/55 shadow-[0_8px_24px_rgba(0,0,0,0.75)] flex items-center justify-center" style="left: 26px; bottom: 22px;">
+                <span id="joyUp" class="absolute top-1.5 text-xs text-amber-200/50">▲</span>
+                <span id="joyDown" class="absolute bottom-1.5 text-xs text-amber-200/50">▼</span>
+                <span id="joyLeft" class="absolute left-2 text-xs text-amber-200/50">◀</span>
+                <span id="joyRight" class="absolute right-2 text-xs text-amber-200/50">▶</span>
+                <div id="floatingJoyThumb" class="w-12 h-12 rounded-full bg-gradient-to-b from-amber-400/85 to-amber-800/95 border-2 border-amber-100 shadow-lg transition-transform duration-75"></div>
+            </div>
+
+            <!-- Bottom-Right: Large Ergonomic Circular Action Buttons -->
+            <div class="pointer-events-auto absolute bottom-5 right-5 sm:bottom-7 sm:right-9 flex items-end gap-3.5 sm:gap-4">
+                <button id="btnSpecial" data-action="special" class="circle-btn btn-special mb-12">
+                    <span class="text-[11px] font-black">SPECIAL</span>
+                    <span class="text-[8px] font-bold opacity-85">CHI</span>
+                </button>
+                <button id="btnPunch" data-action="punch" class="circle-btn btn-punch mb-5">
+                    <span class="text-xs sm:text-sm font-black">PUNCH</span>
+                </button>
+                <button id="btnKick" data-action="kick" class="circle-btn btn-kick">
+                    <span class="text-xs sm:text-sm font-black">KICK</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- PAUSE MODAL -->
+        <div id="pauseModal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+            <div class="dojo-panel rounded-2xl max-w-xs w-full p-6 text-center flex flex-col items-center">
+                <h2 class="font-dojo text-2xl font-black tracking-widest text-amber-200 mb-1">PAUSED</h2>
+                <p class="text-xs font-bold tracking-widest text-slate-400 uppercase mb-5">COMBAT SUSPENDED</p>
+                <div class="flex flex-col gap-2.5 w-full">
+                    <button id="resumeBtn" class="fight-cta w-full py-3 rounded-xl font-arcade text-sm font-black tracking-widest text-white uppercase cursor-pointer">
+                        RESUME
+                    </button>
+                    <button id="quitHomeBtn" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-arcade text-xs font-bold tracking-widest text-slate-200 uppercase cursor-pointer">
+                        RETURN TO DOJO
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- POST-FIGHT RESULT MODAL -->
+        <div id="resultModal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+            <div class="dojo-panel rounded-2xl max-w-sm w-full p-6 text-center flex flex-col items-center">
+                <div id="resChapterTag" class="font-arcade text-[10px] font-bold tracking-[0.22em] text-cyan-300 uppercase mb-1">CHAPTER 1 • BODYGUARD DEFEATED</div>
+                <h2 id="resTitle" class="font-dojo text-3xl font-black tracking-widest text-amber-200 mb-2">VICTORY</h2>
+                <p id="resDesc" class="text-sm text-slate-300 mb-4">You defeated the challenger and earned Stickman Currency.</p>
+
+                <div class="w-full bg-slate-950/80 border border-amber-500/35 rounded-xl p-3 mb-5 flex justify-around">
+                    <div>
+                        <div class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">EARNED</div>
+                        <div id="resRewardSC" class="font-arcade text-lg font-black text-amber-300">+150 SC</div>
+                    </div>
+                    <div class="w-px bg-slate-700"></div>
+                    <div>
+                        <div class="text-[10px] font-bold tracking-widest text-slate-400 uppercase">MAX COMBO</div>
+                        <div id="resCombo" class="font-arcade text-lg font-black text-cyan-300">0 HITS</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2.5 w-full">
+                    <button id="resContinueBtn" class="fight-cta w-full py-3 rounded-xl font-arcade text-sm font-black tracking-widest text-white uppercase cursor-pointer">
+                        NEXT FIGHT
+                    </button>
+                    <button id="resDojoBtn" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-arcade text-xs font-bold tracking-widest text-amber-200 uppercase cursor-pointer">
+                        UPGRADE IN DOJO
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 0. UNIVERSAL CANVAS ROUNDRECT POLYFILL FOR ALL MOBILE WEBVIEWS
+         * ============================================================================
+         */
+        if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+                let r = typeof radii === 'number' ? radii : (Array.isArray(radii) ? radii[0] : 0);
+                r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+                this.moveTo(x + r, y);
+                this.arcTo(x + w, y, x + w, y + h, r);
+                this.arcTo(x + w, y + h, x, y + h, r);
+                this.arcTo(x, y + h, x, y, r);
+                this.arcTo(x, y, x + w, y, r);
+                this.closePath();
+                return this;
+            };
+        }
+
+        /**
+         * ============================================================================
+         * 1. EXTENSIBLE CHAPTERS CONFIGURATION (ADD MORE CHAPTERS ANYTIME!)
+         * Each Chapter has 4 Bodyguards (indices 0..3) and 1 Boss (index 4).
+         * To add Chapter 5+, simply copy one block below and append it to CHAPTERS.
+         * ============================================================================
+         */
+        const CHAPTERS = [
+            {
+                id: 1,
+                title: 'CHAPTER 1: SUNSET BAMBOO DOJO',
+                skyGradient: ['#1a0b07', '#6b2110', '#d97706', '#fbbf24', '#fef3c7'],
+                sunColor: 'rgba(254, 243, 199, 0.92)',
+                scenery: 'dojo',
+                opponents: [
+                    { name: 'DOJO ACOLYTE', role: 'BODYGUARD 1/4', weapon: 'fists', belt: 'white_belt', band: 'snow_mist', eyeColor: '#fde047', hpMult: 0.95, dmgMult: 0.90, reward: 150 },
+                    { name: 'BAMBOO STRIKER', role: 'BODYGUARD 2/4', weapon: 'staff', belt: 'yellow_belt', band: 'solar_gold', eyeColor: '#fde047', hpMult: 1.08, dmgMult: 1.02, reward: 200 },
+                    { name: 'IRON CLAW', role: 'BODYGUARD 3/4', weapon: 'claws', belt: 'orange_belt', band: 'tangerine_spark', eyeColor: '#fb923c', hpMult: 1.20, dmgMult: 1.14, reward: 260 },
+                    { name: 'SAI ASSASSIN', role: 'BODYGUARD 4/4', weapon: 'sai', belt: 'emerald_belt', band: 'forest_viper', eyeColor: '#4ade80', hpMult: 1.32, dmgMult: 1.25, reward: 330 },
+                    { name: 'KAGE', role: 'CHAPTER 1 BOSS', weapon: 'katana', belt: 'crimson_belt', band: 'crimson_shadow', eyeColor: '#f43f5e', hpMult: 1.75, dmgMult: 1.48, reward: 650, isBoss: true }
+                ]
+            },
+            {
+                id: 2,
+                title: 'CHAPTER 2: MIST MOUNTAIN BRIDGE',
+                skyGradient: ['#090d16', '#1e293b', '#475569', '#94a3b8', '#e2e8f0'],
+                sunColor: 'rgba(226, 232, 240, 0.88)',
+                scenery: 'bridge',
+                opponents: [
+                    { name: 'MIST SCOUT', role: 'BODYGUARD 1/4', weapon: 'knife', belt: 'cobalt_belt', band: 'ocean_tide', eyeColor: '#38bdf8', hpMult: 1.45, dmgMult: 1.38, reward: 420 },
+                    { name: 'CHAIN DANCER', role: 'BODYGUARD 2/4', weapon: 'nunchaku', belt: 'violet_belt', band: 'amethyst_void', eyeColor: '#c084fc', hpMult: 1.60, dmgMult: 1.50, reward: 500 },
+                    { name: 'DUAL RONIN', role: 'BODYGUARD 3/4', weapon: 'twinswords', belt: 'bronze_belt', band: 'copper_sand', eyeColor: '#fbbf24', hpMult: 1.75, dmgMult: 1.64, reward: 590 },
+                    { name: 'TONFA WARDEN', role: 'BODYGUARD 4/4', weapon: 'tonfa', belt: 'silver_belt', band: 'frost_steel', eyeColor: '#e2e8f0', hpMult: 1.90, dmgMult: 1.78, reward: 690 },
+                    { name: 'RAIJIN', role: 'CHAPTER 2 BOSS', weapon: 'naginata', belt: 'golden_belt', band: 'electric_cyan', eyeColor: '#22d3ee', hpMult: 2.35, dmgMult: 2.05, reward: 1350, isBoss: true }
+                ]
+            },
+            {
+                id: 3,
+                title: 'CHAPTER 3: CRIMSON LANTERN HARBOUR',
+                skyGradient: ['#120512', '#3b0764', '#831843', '#e11d48', '#fda4af'],
+                sunColor: 'rgba(254, 205, 211, 0.85)',
+                scenery: 'harbour',
+                opponents: [
+                    { name: 'HARBOUR CLEAVER', role: 'BODYGUARD 1/4', weapon: 'machete', belt: 'coral_belt', band: 'scarlet_oni', eyeColor: '#fb7185', hpMult: 2.05, dmgMult: 1.92, reward: 800 },
+                    { name: 'AXE MARAUDER', role: 'BODYGUARD 2/4', weapon: 'axe', belt: 'amber_belt', band: 'amber_fox', eyeColor: '#f59e0b', hpMult: 2.22, dmgMult: 2.06, reward: 920 },
+                    { name: 'ABYSSAL LANCER', role: 'BODYGUARD 3/4', weapon: 'trident', belt: 'teal_belt', band: 'mint_phantom', eyeColor: '#2dd4bf', hpMult: 2.40, dmgMult: 2.22, reward: 1060 },
+                    { name: 'HEAVY EXECUTIONER', role: 'BODYGUARD 4/4', weapon: 'broadsword', belt: 'indigo_belt', band: 'thunder_indigo', eyeColor: '#818cf8', hpMult: 2.60, dmgMult: 2.38, reward: 1220 },
+                    { name: 'VEX', role: 'CHAPTER 3 BOSS', weapon: 'kusarigama', belt: 'obsidian_belt', band: 'midnight_pitch', eyeColor: '#f43f5e', hpMult: 3.15, dmgMult: 2.72, reward: 2200, isBoss: true }
+                ]
+            },
+            {
+                id: 4,
+                title: 'CHAPTER 4: ECLIPSE DEMON CITADEL',
+                skyGradient: ['#09030c', '#2e1065', '#6d28d9', '#c026d3', '#f5d0fe'],
+                sunColor: 'rgba(245, 208, 254, 0.90)',
+                scenery: 'citadel',
+                opponents: [
+                    { name: 'CITADEL CRUSHER', role: 'BODYGUARD 1/4', weapon: 'hammer', belt: 'rose_belt', band: 'sakura_petal', eyeColor: '#f472b6', hpMult: 2.80, dmgMult: 2.55, reward: 1400 },
+                    { name: 'IMPERIAL GUARD', role: 'BODYGUARD 2/4', weapon: 'halberd', belt: 'jade_belt', band: 'emerald_spirit', eyeColor: '#34d399', hpMult: 3.05, dmgMult: 2.75, reward: 1620 },
+                    { name: 'SOUL REAPER', role: 'BODYGUARD 3/4', weapon: 'reaper', belt: 'platinum_belt', band: 'silver_moon', eyeColor: '#e2e8f0', hpMult: 3.30, dmgMult: 2.95, reward: 1860 },
+                    { name: 'DRAGON VANGUARD', role: 'BODYGUARD 4/4', weapon: 'glaive', belt: 'golden_belt', band: 'imperial_sun', eyeColor: '#fde047', hpMult: 3.55, dmgMult: 3.15, reward: 2150 },
+                    { name: 'SHOGUN ZERO', role: 'CHAPTER 4 BOSS', weapon: 'glaive', belt: 'celestial_belt', band: 'astral_prism', eyeColor: '#38bdf8', hpMult: 4.25, dmgMult: 3.60, reward: 4000, isBoss: true }
+                ]
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * 2. 20 WEAPONS, 20 BELTS, 20 BAND & SCARF PAIRS (LEVEL 1, LEVEL 2, LEVEL 3)
+         * ============================================================================
+         */
+        const WEAPONS_LIST = [
+            { id: 'fists', name: 'Bare Fists', type: 'unarmed', sfx: 'fist', baseDmg: 10, reach: 84, speed: 1.15, cost: 0 },
+            { id: 'knuckles', name: 'Brass Knuckles', type: 'knuckles', sfx: 'fist', baseDmg: 13, reach: 87, speed: 1.16, cost: 100 },
+            { id: 'knife', name: 'Combat Knife', type: 'dagger', sfx: 'blade_fast', baseDmg: 16, reach: 96, speed: 1.24, cost: 180 },
+            { id: 'claws', name: 'Steel Claws', type: 'claws', sfx: 'blade_fast', baseDmg: 19, reach: 98, speed: 1.22, cost: 270 },
+            { id: 'sai', name: 'Twin Sai', type: 'sai', sfx: 'blade_fast', baseDmg: 22, reach: 104, speed: 1.20, cost: 380 },
+            { id: 'tonfa', name: 'Tonfa', type: 'tonfa', sfx: 'wood', baseDmg: 25, reach: 102, speed: 1.16, cost: 500 },
+            { id: 'nunchaku', name: 'Nunchaku', type: 'nunchaku', sfx: 'chain', baseDmg: 28, reach: 114, speed: 1.18, cost: 640 },
+            { id: 'staff', name: 'Bo Staff', type: 'staff', sfx: 'wood', baseDmg: 31, reach: 146, speed: 1.06, cost: 800 },
+            { id: 'machete', name: 'Machete', type: 'sword', sfx: 'blade', baseDmg: 35, reach: 118, speed: 1.10, cost: 980 },
+            { id: 'katana', name: 'Katana', type: 'katana', sfx: 'blade', baseDmg: 39, reach: 130, speed: 1.12, cost: 1180 },
+            { id: 'twinswords', name: 'Twin Swords', type: 'twinswords', sfx: 'blade', baseDmg: 43, reach: 124, speed: 1.15, cost: 1400 },
+            { id: 'axe', name: 'Battle Axe', type: 'axe', sfx: 'heavy', baseDmg: 48, reach: 122, speed: 0.95, cost: 1650 },
+            { id: 'hammer', name: 'War Hammer', type: 'hammer', sfx: 'heavy', baseDmg: 53, reach: 126, speed: 0.92, cost: 1920 },
+            { id: 'broadsword', name: 'Broadsword', type: 'broadsword', sfx: 'heavy', baseDmg: 58, reach: 134, speed: 0.96, cost: 2220 },
+            { id: 'naginata', name: 'Naginata', type: 'spear', sfx: 'blade', baseDmg: 64, reach: 156, speed: 1.04, cost: 2550 },
+            { id: 'trident', name: 'Trident', type: 'trident', sfx: 'blade', baseDmg: 70, reach: 154, speed: 1.02, cost: 2900 },
+            { id: 'halberd', name: 'Halberd', type: 'halberd', sfx: 'heavy', baseDmg: 76, reach: 160, speed: 0.98, cost: 3280 },
+            { id: 'kusarigama', name: 'Kusarigama', type: 'chainblade', sfx: 'chain', baseDmg: 83, reach: 164, speed: 1.12, cost: 3700 },
+            { id: 'reaper', name: 'Blood Reaper', type: 'scythe', sfx: 'chain', baseDmg: 91, reach: 168, speed: 1.05, cost: 4150 },
+            { id: 'glaive', name: 'Dragon Glaive', type: 'glaive', sfx: 'blade', baseDmg: 100, reach: 170, speed: 1.08, cost: 4700 }
+        ];
+
+        const BELTS_LIST = [
+            { id: 'cyan_belt', name: 'Cyan Breeze Belt', color: '#38bdf8', trim: '#bae6fd', baseHp: 10, cost: 0 },
+            { id: 'white_belt', name: 'White Initiate Belt', color: '#f8fafc', trim: '#cbd5e1', baseHp: 18, cost: 90 },
+            { id: 'yellow_belt', name: 'Yellow Sun Belt', color: '#facc15', trim: '#fef08a', baseHp: 28, cost: 170 },
+            { id: 'orange_belt', name: 'Orange Flame Belt', color: '#fb923c', trim: '#fed7aa', baseHp: 40, cost: 260 },
+            { id: 'emerald_belt', name: 'Emerald Leaf Belt', color: '#34d399', trim: '#a7f3d0', baseHp: 54, cost: 360 },
+            { id: 'cobalt_belt', name: 'Cobalt Wave Belt', color: '#3b82f6', trim: '#93c5fd', baseHp: 70, cost: 480 },
+            { id: 'violet_belt', name: 'Violet Dusk Belt', color: '#a855f7', trim: '#e9d5ff', baseHp: 88, cost: 610 },
+            { id: 'bronze_belt', name: 'Bronze Earth Belt', color: '#d97706', trim: '#fde68a', baseHp: 108, cost: 760 },
+            { id: 'crimson_belt', name: 'Crimson Fury Belt', color: '#ef4444', trim: '#fecaca', baseHp: 130, cost: 930 },
+            { id: 'obsidian_belt', name: 'Obsidian Shadow Belt', color: '#334155', trim: '#94a3b8', baseHp: 155, cost: 1120 },
+            { id: 'silver_belt', name: 'Silver Frost Belt', color: '#cbd5e1', trim: '#ffffff', baseHp: 182, cost: 1330 },
+            { id: 'golden_belt', name: 'Golden Master Belt', color: '#eab308', trim: '#fef9c3', baseHp: 212, cost: 1560 },
+            { id: 'jade_belt', name: 'Jade Dragon Belt', color: '#10b981', trim: '#6ee7b7', baseHp: 245, cost: 1820 },
+            { id: 'coral_belt', name: 'Coral Reef Belt', color: '#fb7185', trim: '#ffe4e6', baseHp: 280, cost: 2100 },
+            { id: 'indigo_belt', name: 'Indigo Storm Belt', color: '#6366f1', trim: '#c7d2fe', baseHp: 318, cost: 2400 },
+            { id: 'rose_belt', name: 'Rose Lotus Belt', color: '#ec4899', trim: '#fbcfe8', baseHp: 360, cost: 2730 },
+            { id: 'amber_belt', name: 'Amber Tiger Belt', color: '#f59e0b', trim: '#fef3c7', baseHp: 405, cost: 3080 },
+            { id: 'teal_belt', name: 'Teal Viper Belt', color: '#14b8a6', trim: '#99f6e4', baseHp: 455, cost: 3460 },
+            { id: 'platinum_belt', name: 'Royal Platinum Belt', color: '#e2e8f0', trim: '#38bdf8', baseHp: 510, cost: 3880 },
+            { id: 'celestial_belt', name: 'Celestial Aura Belt', color: '#22d3ee', trim: '#fde047', baseHp: 580, cost: 4400 }
+        ];
+
+        const BAND_SCARF_LIST = [
+            { id: 'crimson_shadow', name: 'Crimson Shadow Pair', color: '#dc2626', shade: '#991b1b', baseBonusDmg: 0, critPct: 10, cost: 0 },
+            { id: 'snow_mist', name: 'Snow Mist Pair', color: '#f1f5f9', shade: '#cbd5e1', baseBonusDmg: 3, critPct: 12, cost: 85 },
+            { id: 'solar_gold', name: 'Solar Gold Pair', color: '#eab308', shade: '#a16207', baseBonusDmg: 6, critPct: 14, cost: 160 },
+            { id: 'tangerine_spark', name: 'Tangerine Spark Pair', color: '#f97316', shade: '#c2410c', baseBonusDmg: 9, critPct: 16, cost: 250 },
+            { id: 'forest_viper', name: 'Forest Viper Pair', color: '#16a34a', shade: '#14532d', baseBonusDmg: 13, critPct: 18, cost: 350 },
+            { id: 'ocean_tide', name: 'Ocean Tide Pair', color: '#0284c7', shade: '#0c4a6e', baseBonusDmg: 17, critPct: 20, cost: 460 },
+            { id: 'amethyst_void', name: 'Amethyst Void Pair', color: '#9333ea', shade: '#581c87', baseBonusDmg: 21, critPct: 22, cost: 590 },
+            { id: 'copper_sand', name: 'Copper Sand Pair', color: '#b45309', shade: '#78350f', baseBonusDmg: 26, critPct: 24, cost: 740 },
+            { id: 'electric_cyan', name: 'Electric Cyan Pair', color: '#06b6d4', shade: '#155e75', baseBonusDmg: 31, critPct: 26, cost: 900 },
+            { id: 'midnight_pitch', name: 'Midnight Pitch Pair', color: '#1e293b', shade: '#0f172a', baseBonusDmg: 37, critPct: 28, cost: 1080 },
+            { id: 'frost_steel', name: 'Frost Steel Pair', color: '#94a3b8', shade: '#475569', baseBonusDmg: 43, critPct: 30, cost: 1280 },
+            { id: 'imperial_sun', name: 'Imperial Sun Pair', color: '#f59e0b', shade: '#92400e', baseBonusDmg: 50, critPct: 32, cost: 1500 },
+            { id: 'emerald_spirit', name: 'Emerald Spirit Pair', color: '#059669', shade: '#064e3b', baseBonusDmg: 58, critPct: 34, cost: 1750 },
+            { id: 'sakura_petal', name: 'Sakura Petal Pair', color: '#f472b6', shade: '#be185d', baseBonusDmg: 66, critPct: 36, cost: 2020 },
+            { id: 'thunder_indigo', name: 'Thunder Indigo Pair', color: '#4f46e5', shade: '#312e81', baseBonusDmg: 75, critPct: 38, cost: 2320 },
+            { id: 'scarlet_oni', name: 'Scarlet Oni Pair', color: '#e11d48', shade: '#881337', baseBonusDmg: 85, critPct: 40, cost: 2640 },
+            { id: 'amber_fox', name: 'Amber Fox Pair', color: '#ea580c', shade: '#7c2d12', baseBonusDmg: 96, critPct: 42, cost: 2990 },
+            { id: 'mint_phantom', name: 'Mint Phantom Pair', color: '#14b8a6', shade: '#115e59', baseBonusDmg: 108, critPct: 45, cost: 3360 },
+            { id: 'silver_moon', name: 'Silver Moon Pair', color: '#e2e8f0', shade: '#64748b', baseBonusDmg: 121, critPct: 48, cost: 3780 },
+            { id: 'astral_prism', name: 'Astral Prism Pair', color: '#38bdf8', shade: '#e11d48', baseBonusDmg: 136, critPct: 52, cost: 4300 }
+        ];
+
+        /**
+         * ============================================================================
+         * 3. SAVE STATE & STICKMAN CURRENCY PERSISTENCE
+         * ============================================================================
+         */
+        const STORAGE_KEY = 'stickman_fight_shadow_ryu_v2';
+        let gameSave = {
+            currency: 300,
+            chapterIdx: 0,
+            stageIdx: 0, // 0..3 = Bodyguards 1..4, 4 = Boss
+            equipped: {
+                weapons: 'fists',
+                belts: 'cyan_belt',
+                bandScarf: 'crimson_shadow'
+            },
+            owned: {
+                weapons: { fists: 1 },
+                belts: { cyan_belt: 1 },
+                bandScarf: { crimson_shadow: 1 }
+            }
+        };
+
+        function loadGameSave() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    gameSave = {
+                        ...gameSave,
+                        ...parsed,
+                        equipped: { ...gameSave.equipped, ...(parsed.equipped || {}) },
+                        owned: {
+                            weapons: { ...gameSave.owned.weapons, ...((parsed.owned && parsed.owned.weapons) || {}) },
+                            belts: { ...gameSave.owned.belts, ...((parsed.owned && parsed.owned.belts) || {}) },
+                            bandScarf: { ...gameSave.owned.bandScarf, ...((parsed.owned && parsed.owned.bandScarf) || {}) }
+                        }
+                    };
+                }
+            } catch (e) {}
+        }
+
+        function writeGameSave() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(gameSave));
+            } catch (e) {}
+        }
+
+        function getEquippedWeapon() {
+            const w = WEAPONS_LIST.find(x => x.id === gameSave.equipped.weapons) || WEAPONS_LIST[0];
+            const lvl = gameSave.owned.weapons[w.id] || 1;
+            return { ...w, level: lvl, effectiveDmg: Math.round(w.baseDmg * (1 + (lvl - 1) * 0.25)) };
+        }
+
+        function getEquippedBelt() {
+            const b = BELTS_LIST.find(x => x.id === gameSave.equipped.belts) || BELTS_LIST[0];
+            const lvl = gameSave.owned.belts[b.id] || 1;
+            return { ...b, level: lvl, effectiveHp: Math.round(b.baseHp * (1 + (lvl - 1) * 0.25)) };
+        }
+
+        function getEquippedBandScarf() {
+            const bs = BAND_SCARF_LIST.find(x => x.id === gameSave.equipped.bandScarf) || BAND_SCARF_LIST[0];
+            const lvl = gameSave.owned.bandScarf[bs.id] || 1;
+            return {
+                ...bs,
+                level: lvl,
+                effectiveBonusDmg: Math.round(bs.baseBonusDmg * (1 + (lvl - 1) * 0.25)),
+                effectiveCrit: Math.min(75, bs.critPct + (lvl - 1) * 4)
+            };
+        }
+
+        function getHeroStats() {
+            const w = getEquippedWeapon();
+            const b = getEquippedBelt();
+            const bs = getEquippedBandScarf();
+            return {
+                atk: w.effectiveDmg + bs.effectiveBonusDmg,
+                maxHp: 100 + b.effectiveHp,
+                crit: bs.effectiveCrit
+            };
+        }
+
+        /**
+         * ============================================================================
+         * 4. WEB AUDIO ENGINE: JAPANESE TAIKO/SHAMISEN MUSIC & WEAPON-SPECIFIC SFX
+         * ============================================================================
+         */
+        class AudioSystem {
+            constructor() {
+                this.ctx = null;
+                this.isMuted = false;
+                this.isPlaying = false;
+                this.masterGain = null;
+                this.musicGain = null;
+                this.sfxGain = null;
+                this.timer = null;
+                this.step = 0;
+            }
+
+            init() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return;
+                        this.ctx = new AudioCtx();
+
+                        this.masterGain = this.ctx.createGain();
+                        this.masterGain.gain.value = 0.85;
+                        this.masterGain.connect(this.ctx.destination);
+
+                        this.musicGain = this.ctx.createGain();
+                        this.musicGain.gain.value = 0.22;
+                        this.musicGain.connect(this.masterGain);
+
+                        this.sfxGain = this.ctx.createGain();
+                        this.sfxGain.gain.value = 0.65;
+                        this.sfxGain.connect(this.masterGain);
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+                } catch (e) {}
+            }
+
+            toggleMute() {
+                this.init();
+                this.isMuted = !this.isMuted;
+                if (this.masterGain && this.ctx) {
+                    this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.85, this.ctx.currentTime, 0.04);
+                }
+                return this.isMuted;
+            }
+
+            startMusic() {
+                this.init();
+                if (this.isPlaying || !this.ctx) return;
+                this.isPlaying = true;
+                this.step = 0;
+
+                const notes = [
+                    146.83, 0, 155.56, 196.00, 220.00, 0, 196.00, 155.56,
+                    146.83, 146.83, 220.00, 0, 261.63, 220.00, 196.00, 155.56,
+                    146.83, 0, 196.00, 220.00, 293.66, 0, 261.63, 220.00,
+                    196.00, 155.56, 146.83, 0, 130.81, 146.83, 0, 0
+                ];
+                const stepMs = (60 / 118 / 2) * 1000;
+
+                this.timer = setInterval(() => {
+                    if (!this.isPlaying || this.isMuted || !this.ctx || this.ctx.state !== 'running') return;
+                    const t = this.ctx.currentTime;
+                    const idx = this.step % 32;
+
+                    if (idx % 8 === 0 || idx % 8 === 3 || idx % 8 === 6) {
+                        this.playTaiko(t, idx % 8 === 0 ? 1.0 : 0.65);
+                    }
+                    if (idx % 8 === 4) {
+                        this.playWoodBlock(t);
+                    }
+                    if (notes[idx] > 0) {
+                        this.playShamisen(notes[idx], t);
+                    }
+                    this.step++;
+                }, stepMs);
+            }
+
+            playTaiko(t, power) {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(108 * power, t);
+                osc.frequency.exponentialRampToValueAtTime(36, t + 0.24);
+                gain.gain.setValueAtTime(0.42 * power, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+                osc.connect(gain);
+                gain.connect(this.musicGain);
+                osc.start(t);
+                osc.stop(t + 0.28);
+            }
+
+            playWoodBlock(t) {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(920, t);
+                osc.frequency.exponentialRampToValueAtTime(410, t + 0.045);
+                gain.gain.setValueAtTime(0.16, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+                osc.connect(gain);
+                gain.connect(this.musicGain);
+                osc.start(t);
+                osc.stop(t + 0.06);
+            }
+
+            playShamisen(freq, t) {
+                const osc = this.ctx.createOscillator();
+                const filter = this.ctx.createBiquadFilter();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(freq, t);
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(freq * 3.0, t);
+                filter.Q.value = 2.4;
+                gain.gain.setValueAtTime(0.001, t);
+                gain.gain.linearRampToValueAtTime(0.2, t + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.23);
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.musicGain);
+                osc.start(t);
+                osc.stop(t + 0.25);
+            }
+
+            // Weapon-Specific Swing SFX
+            playSwing(sfxType) {
+                if (this.isMuted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+
+                if (sfxType === 'chain') {
+                    for (let i = 0; i < 3; i++) {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(1650 + i * 310, t + i * 0.025);
+                        osc.frequency.exponentialRampToValueAtTime(620, t + i * 0.025 + 0.04);
+                        gain.gain.setValueAtTime(0.14, t + i * 0.025);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.025 + 0.045);
+                        osc.connect(gain);
+                        gain.connect(this.sfxGain);
+                        osc.start(t + i * 0.025);
+                        osc.stop(t + i * 0.025 + 0.05);
+                    }
+                }
+
+                const dur = sfxType === 'heavy' ? 0.19 : sfxType === 'blade_fast' ? 0.09 : 0.13;
+                const len = Math.floor(this.ctx.sampleRate * dur);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) {
+                    d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+                }
+
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                const freq = sfxType === 'blade' || sfxType === 'blade_fast' ? 1700 : sfxType === 'wood' ? 540 : sfxType === 'heavy' ? 350 : 740;
+                filter.frequency.setValueAtTime(freq, t);
+                filter.frequency.exponentialRampToValueAtTime(175, t + dur);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(sfxType === 'heavy' ? 0.42 : 0.3, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.sfxGain);
+                src.start(t);
+            }
+
+            // Weapon-Specific Hit SFX
+            playHit(sfxType) {
+                if (this.isMuted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+
+                const body = this.ctx.createOscillator();
+                const bGain = this.ctx.createGain();
+                body.type = 'sine';
+                body.frequency.setValueAtTime(sfxType === 'heavy' ? 132 : 185, t);
+                body.frequency.exponentialRampToValueAtTime(34, t + (sfxType === 'heavy' ? 0.24 : 0.13));
+                bGain.gain.setValueAtTime(sfxType === 'heavy' ? 0.62 : 0.42, t);
+                bGain.gain.exponentialRampToValueAtTime(0.001, t + (sfxType === 'heavy' ? 0.25 : 0.14));
+                body.connect(bGain);
+                bGain.connect(this.sfxGain);
+                body.start(t);
+                body.stop(t + 0.26);
+
+                if (sfxType === 'blade' || sfxType === 'blade_fast' || sfxType === 'chain') {
+                    const slice = this.ctx.createOscillator();
+                    const sGain = this.ctx.createGain();
+                    slice.type = 'sawtooth';
+                    slice.frequency.setValueAtTime(sfxType === 'blade_fast' ? 2450 : 1880, t);
+                    slice.frequency.exponentialRampToValueAtTime(490, t + 0.12);
+                    sGain.gain.setValueAtTime(0.24, t);
+                    sGain.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+                    slice.connect(sGain);
+                    sGain.connect(this.sfxGain);
+                    slice.start(t);
+                    slice.stop(t + 0.14);
+                } else if (sfxType === 'wood') {
+                    const crack = this.ctx.createOscillator();
+                    const cGain = this.ctx.createGain();
+                    crack.type = 'square';
+                    crack.frequency.setValueAtTime(465, t);
+                    crack.frequency.exponentialRampToValueAtTime(115, t + 0.08);
+                    cGain.gain.setValueAtTime(0.28, t);
+                    cGain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+                    crack.connect(cGain);
+                    cGain.connect(this.sfxGain);
+                    crack.start(t);
+                    crack.stop(t + 0.1);
+                } else if (sfxType === 'heavy') {
+                    const clang = this.ctx.createOscillator();
+                    const mGain = this.ctx.createGain();
+                    clang.type = 'triangle';
+                    clang.frequency.setValueAtTime(530, t);
+                    clang.frequency.exponentialRampToValueAtTime(95, t + 0.22);
+                    mGain.gain.setValueAtTime(0.35, t);
+                    mGain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+                    clang.connect(mGain);
+                    mGain.connect(this.sfxGain);
+                    clang.start(t);
+                    clang.stop(t + 0.25);
+                }
+            }
+
+            playBlock(sfxType) {
+                if (this.isMuted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                const isMetal = ['blade', 'blade_fast', 'heavy', 'chain'].includes(sfxType);
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = isMetal ? 'square' : 'triangle';
+                osc.frequency.setValueAtTime(isMetal ? 1340 : 390, t);
+                osc.frequency.exponentialRampToValueAtTime(740, t + 0.09);
+                gain.gain.setValueAtTime(0.28, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+                osc.connect(gain);
+                gain.connect(this.sfxGain);
+                osc.start(t);
+                osc.stop(t + 0.11);
+            }
+
+            playChiBlast() {
+                if (this.isMuted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(280, t);
+                osc.frequency.exponentialRampToValueAtTime(920, t + 0.15);
+                osc.frequency.exponentialRampToValueAtTime(140, t + 0.42);
+                gain.gain.setValueAtTime(0.4, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+                osc.connect(gain);
+                gain.connect(this.sfxGain);
+                osc.start(t);
+                osc.stop(t + 0.46);
+            }
+
+            playPurchase() {
+                if (this.isMuted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                [587.33, 880].forEach((f, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(f, t + i * 0.06);
+                    gain.gain.setValueAtTime(0.22, t + i * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.15);
+                    osc.connect(gain);
+                    gain.connect(this.sfxGain);
+                    osc.start(t + i * 0.06);
+                    osc.stop(t + i * 0.06 + 0.16);
+                });
+            }
+
+            playGong() {
+                if (this.isMuted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                [98, 146.83, 196].forEach(f => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, t);
+                    gain.gain.setValueAtTime(0.36, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 1.35);
+                    osc.connect(gain);
+                    gain.connect(this.sfxGain);
+                    osc.start(t);
+                    osc.stop(t + 1.4);
+                });
+            }
+        }
+
+        function vibe(ms = 12) {
+            if (navigator.vibrate) {
+                try { navigator.vibrate(ms); } catch (e) {}
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 5. VIEWPORT & AUTOMATIC 90-DEGREE LANDSCAPE FULLSCREEN MANAGER
+         * ============================================================================
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const audio = new AudioSystem();
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let isPortraitRotated = false;
+        let autoLandscapeInitialized = false;
+
+        const STATE = {
+            HOME: 'HOME',
+            INTRO: 'INTRO',
+            FIGHTING: 'FIGHTING',
+            ROUND_END: 'ROUND_END',
+            MATCH_END: 'MATCH_END',
+            PAUSED: 'PAUSED'
+        };
+
+        let gameState = STATE.HOME;
+        let activeGearTab = null; // 'weapons' | 'belts' | 'bandScarf'
+
+        let roundNum = 1;
+        let p1Wins = 0;
+        let p2Wins = 0;
+        let roundClock = 99;
+        let clockTimer = 0;
+        let stateTimer = 0;
+        let hitStop = 0;
+        let screenShake = 0;
+        let maxComboRecord = 0;
+
+        let previewHero = null;
+        let p1 = null;
+        let p2 = null;
+
+        let projectiles = [];
+        let particles = [];
+        let slashTrails = [];
+        let floatingCallouts = [];
+        let ambientPetals = [];
+
+        const controls = {
+            left: false,
+            right: false,
+            up: false,
+            down: false
+        };
+        let lastDirTap = { left: 0, right: 0 };
+
+        async function enterLandscapeFullscreen() {
+            try {
+                const el = document.documentElement;
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    if (el.requestFullscreen) await el.requestFullscreen();
+                    else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+                }
+            } catch (e) {}
+
+            try {
+                if (screen.orientation && screen.orientation.lock) {
+                    await screen.orientation.lock('landscape');
+                }
+            } catch (e) {}
+
+            resizeViewport();
+        }
+
+        function resizeViewport() {
+            const winW = window.innerWidth;
+            const winH = window.innerHeight;
+
+            if (winH > winW) {
+                isPortraitRotated = true;
+                document.body.classList.add('portrait-rotated');
+                width = winH;
+                height = winW;
+            } else {
+                isPortraitRotated = false;
+                document.body.classList.remove('portrait-rotated');
+                width = winW;
+                height = winH;
+            }
+
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const floorY = getFloorY();
+            if (previewHero) {
+                previewHero.x = activeGearTab ? width * 0.30 : width * 0.5;
+                previewHero.y = floorY;
+            }
+            if (p1 && p2) {
+                const b = getArenaBounds();
+                if (p1.y > floorY) p1.y = floorY;
+                if (p2.y > floorY) p2.y = floorY;
+                p1.x = Math.max(b.left, Math.min(b.right, p1.x));
+                p2.x = Math.max(b.left, Math.min(b.right, p2.x));
+            }
+        }
+        window.addEventListener('resize', resizeViewport);
+        window.addEventListener('orientationchange', () => setTimeout(resizeViewport, 80));
+        document.addEventListener('fullscreenchange', () => setTimeout(resizeViewport, 80));
+
+        function getFloorY() {
+            return height * 0.82;
+        }
+
+        function getArenaBounds() {
+            const margin = Math.max(54, width * 0.08);
+            return { left: margin, right: width - margin };
+        }
+
+        function initAmbientPetals() {
+            ambientPetals = [];
+            for (let i = 0; i < 22; i++) {
+                ambientPetals.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    vx: -22 - Math.random() * 28,
+                    vy: 16 + Math.random() * 24,
+                    rot: Math.random() * Math.PI * 2,
+                    rotSpd: (Math.random() - 0.5) * 3,
+                    size: 3.5 + Math.random() * 3
+                });
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. SHADOW RYU CHARACTER FACTORY & LIVE HOME PREVIEW
+         * ============================================================================
+         */
+        function createStickmanFighter(isHero, x, loadout, eyeColor = '#ffffff', scale = 1.0, maxHpOverride = null) {
+            const stats = getHeroStats();
+            return {
+                isHero,
+                x,
+                y: getFloorY(),
+                vx: 0,
+                vy: 0,
+                facing: isHero ? 1 : -1,
+                scale,
+                eyeColor,
+                hp: maxHpOverride || stats.maxHp,
+                maxHp: maxHpOverride || stats.maxHp,
+                chi: 35,
+                weapon: loadout.weapon,
+                belt: loadout.belt,
+                bandScarf: loadout.bandScarf,
+                state: 'idle', // idle | attack | special | hitstun | ko | victory | backdash
+                stateTime: 0,
+                attackKind: null, // punch | kick | special
+                comboStep: 1, // 1, 2, 3
+                chainTimer: 0,
+                hitLanded: false,
+                isCrouching: false,
+                isBlocking: false,
+                comboCount: 0,
+                comboReset: 0,
+                pose: {
+                    breathClock: Math.random() * 6,
+                    crouchLerp: 0,
+                    blockLerp: 0,
+                    stridePhase: 0,
+                    strideWeight: 0,
+                    leanAngle: 0.06,
+                    swingProg: 0,
+                    kickProg: 0
+                },
+                aiTimer: 0.25
+            };
+        }
+
+        function refreshHomePreview() {
+            const loadout = {
+                weapon: getEquippedWeapon(),
+                belt: getEquippedBelt(),
+                bandScarf: getEquippedBandScarf()
+            };
+            if (!previewHero) {
+                previewHero = createStickmanFighter(true, width * 0.5, loadout, '#ffffff', 1.24);
+            } else {
+                previewHero.weapon = loadout.weapon;
+                previewHero.belt = loadout.belt;
+                previewHero.bandScarf = loadout.bandScarf;
+                previewHero.x = activeGearTab ? width * 0.30 : width * 0.5;
+                previewHero.y = getFloorY();
+            }
+            updateHomeHUD();
+        }
+
+        /**
+         * ============================================================================
+         * 7. HOME SCREEN & 20-ITEM SHOP MODAL (THUMBNAILS + LEVEL 1 -> 2 -> 3)
+         * ============================================================================
+         */
+        function updateHomeHUD() {
+            const chap = CHAPTERS[gameSave.chapterIdx % CHAPTERS.length];
+            const opp = chap.opponents[gameSave.stageIdx];
+            const w = getEquippedWeapon();
+            const b = getEquippedBelt();
+            const bs = getEquippedBandScarf();
+            const stats = getHeroStats();
+
+            document.getElementById('homeChapterProgress').textContent = `${chap.title} - ${opp.role}`;
+            document.getElementById('homeCurrencyText').textContent = gameSave.currency.toLocaleString();
+            document.getElementById('modalCurrencyText').textContent = gameSave.currency.toLocaleString();
+
+            document.getElementById('homeWeaponLabel').textContent = `${w.name} • LV ${w.level}`;
+            document.getElementById('homeBeltLabel').textContent = `${b.name} • LV ${b.level}`;
+            document.getElementById('homeBandLabel').textContent = `${bs.name} • LV ${bs.level}`;
+
+            document.getElementById('homeOppName').textContent = opp.name;
+            document.getElementById('homeOppRole').textContent = opp.role;
+            document.getElementById('homeOppReward').textContent = `+${opp.reward} SC`;
+
+            document.getElementById('homeStatAtk').textContent = stats.atk;
+            document.getElementById('homeStatHp').textContent = stats.maxHp;
+            document.getElementById('homeStatCrit').textContent = `${stats.crit}%`;
+        }
+
+        function openGearModal(tab) {
+            activeGearTab = tab;
+            const titleMap = {
+                weapons: 'WEAPONS (20)',
+                belts: 'BELTS (20)',
+                bandScarf: 'BAND & SCARF PAIRS (20)'
+            };
+            document.getElementById('gearModalTitle').textContent = titleMap[tab];
+            document.getElementById('gearModal').classList.remove('hidden');
+
+            if (previewHero) previewHero.x = width * 0.30;
+            const listEl = document.getElementById('gearItemsList');
+            listEl.scrollTop = 0;
+            renderGearItems();
+            updateGearScrollIndicator();
+        }
+
+        function closeGearModal() {
+            activeGearTab = null;
+            document.getElementById('gearModal').classList.add('hidden');
+            if (previewHero) previewHero.x = width * 0.5;
+        }
+
+        function updateGearScrollIndicator() {
+            const listEl = document.getElementById('gearItemsList');
+            const indEl = document.getElementById('gearScrollProgress');
+            if (!listEl || !indEl) return;
+            const maxScroll = Math.max(1, listEl.scrollHeight - listEl.clientHeight);
+            const ratio = Math.min(1, Math.max(0, listEl.scrollTop / maxScroll));
+            const approxIdx = Math.min(20, Math.max(1, Math.round(1 + ratio * 19)));
+            indEl.textContent = `${approxIdx}/20`;
+        }
+
+        (function setupGearListScrolling() {
+            const listEl = document.getElementById('gearItemsList');
+            const upBtn = document.getElementById('scrollGearUpBtn');
+            const downBtn = document.getElementById('scrollGearDownBtn');
+            let isDraggingList = false;
+            let lastTouchCoord = 0;
+
+            listEl.addEventListener('scroll', updateGearScrollIndicator, { passive: true });
+
+            listEl.addEventListener('touchstart', e => {
+                e.stopPropagation();
+                if (e.touches.length > 0) {
+                    isDraggingList = true;
+                    lastTouchCoord = isPortraitRotated ? e.touches[0].clientX : e.touches[0].clientY;
+                }
+            }, { passive: true });
+
+            listEl.addEventListener('touchmove', e => {
+                e.stopPropagation();
+                if (!isDraggingList || e.touches.length === 0) return;
+                const currentCoord = isPortraitRotated ? e.touches[0].clientX : e.touches[0].clientY;
+                const delta = lastTouchCoord - currentCoord;
+                lastTouchCoord = currentCoord;
+                listEl.scrollTop += isPortraitRotated ? -delta : delta;
+                updateGearScrollIndicator();
+            }, { passive: true });
+
+            listEl.addEventListener('touchend', e => {
+                e.stopPropagation();
+                isDraggingList = false;
+            }, { passive: true });
+
+            listEl.addEventListener('wheel', e => {
+                e.stopPropagation();
+                listEl.scrollTop += e.deltaY;
+                updateGearScrollIndicator();
+            }, { passive: true });
+
+            upBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                listEl.scrollBy({ top: -180, behavior: 'smooth' });
+            });
+
+            downBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                listEl.scrollBy({ top: 180, behavior: 'smooth' });
+            });
+        })();
+
+        function renderGearItems() {
+            if (!activeGearTab) return;
+            const listEl = document.getElementById('gearItemsList');
+            const prevScroll = listEl.scrollTop;
+            listEl.innerHTML = '';
+
+            const catalog = activeGearTab === 'weapons'
+                ? WEAPONS_LIST
+                : activeGearTab === 'belts'
+                ? BELTS_LIST
+                : BAND_SCARF_LIST;
+
+            const ownedMap = gameSave.owned[activeGearTab];
+            const equippedId = gameSave.equipped[activeGearTab];
+
+            catalog.forEach((item, idx) => {
+                const lvl = ownedMap[item.id] || 0; // 0 = locked, 1..3 = unlocked level
+                const isEquipped = equippedId === item.id;
+
+                let statStr = '';
+                if (activeGearTab === 'weapons') {
+                    const dmg = Math.round(item.baseDmg * (1 + Math.max(0, lvl - 1) * 0.25));
+                    statStr = `ATK: ${dmg} • REACH: ${item.reach}`;
+                } else if (activeGearTab === 'belts') {
+                    const hp = Math.round(item.baseHp * (1 + Math.max(0, lvl - 1) * 0.25));
+                    statStr = `MAX HP: +${hp}`;
+                } else {
+                    const bonus = Math.round(item.baseBonusDmg * (1 + Math.max(0, lvl - 1) * 0.25));
+                    const crit = Math.min(75, item.critPct + Math.max(0, lvl - 1) * 4);
+                    statStr = `ATK: +${bonus} • CRIT: ${crit}%`;
+                }
+
+                const row = document.createElement('div');
+                row.className = `p-2 rounded-xl border transition flex items-center justify-between gap-2 ${
+                    isEquipped
+                        ? 'bg-amber-500/15 border-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.25)]'
+                        : 'bg-slate-900/80 border-slate-700/80 hover:border-slate-500'
+                }`;
+
+                // Crisp 52x52px Visual Thumbnail Icon beside Name
+                const iconBox = document.createElement('div');
+                iconBox.className = `w-[52px] h-[52px] rounded-xl border shrink-0 flex items-center justify-center relative overflow-hidden ${
+                    isEquipped
+                        ? 'bg-gradient-to-br from-amber-950/90 to-slate-950 border-amber-400/80'
+                        : 'bg-gradient-to-br from-slate-800/90 to-slate-950 border-slate-600/70'
+                }`;
+                const thumbCanvas = document.createElement('canvas');
+                thumbCanvas.width = 104;
+                thumbCanvas.height = 104;
+                thumbCanvas.className = 'w-full h-full block';
+                drawGearThumbnail(thumbCanvas, activeGearTab, item, Math.max(1, lvl));
+                iconBox.appendChild(thumbCanvas);
+
+                const left = document.createElement('div');
+                left.className = 'flex-1 min-w-0';
+                left.innerHTML = `
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-arcade text-[10px] text-slate-400">#${String(idx + 1).padStart(2, '0')}</span>
+                        <span class="font-arcade text-xs font-bold text-white truncate">${item.name}</span>
+                        ${lvl > 0 ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/50 font-arcade text-[9px] font-bold text-cyan-200 shrink-0">LV ${lvl}/3</span>` : ''}
+                    </div>
+                    <div class="text-[11px] font-bold tracking-wider text-slate-300 mt-0.5">${statStr}</div>
+                `;
+
+                const right = document.createElement('div');
+                right.className = 'flex items-center gap-1.5 shrink-0';
+
+                if (lvl === 0) {
+                    const canBuy = gameSave.currency >= item.cost;
+                    const buyBtn = document.createElement('button');
+                    buyBtn.className = `px-3 py-2 rounded-lg font-arcade text-[10px] font-black tracking-wider uppercase cursor-pointer ${
+                        canBuy
+                            ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow'
+                            : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+                    }`;
+                    buyBtn.textContent = `BUY ${item.cost} SC`;
+                    if (canBuy) {
+                        buyBtn.addEventListener('click', () => {
+                            audio.init();
+                            audio.playPurchase();
+                            vibe(15);
+                            gameSave.currency -= item.cost;
+                            ownedMap[item.id] = 1;
+                            gameSave.equipped[activeGearTab] = item.id;
+                            writeGameSave();
+                            refreshHomePreview();
+                            renderGearItems();
+                        });
+                    }
+                    right.appendChild(buyBtn);
+                } else {
+                    if (lvl < 3) {
+                        const upgCost = Math.max(80, Math.round((item.cost || 100) * (lvl === 1 ? 0.65 : 1.05)));
+                        const canUpg = gameSave.currency >= upgCost;
+                        const upgBtn = document.createElement('button');
+                        upgBtn.className = `px-2.5 py-2 rounded-lg font-arcade text-[10px] font-black tracking-wider uppercase cursor-pointer ${
+                            canUpg
+                                ? 'bg-cyan-500/25 hover:bg-cyan-500/35 border border-cyan-400 text-cyan-200'
+                                : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+                        }`;
+                        upgBtn.textContent = `LV ${lvl + 1} (${upgCost})`;
+                        if (canUpg) {
+                            upgBtn.addEventListener('click', () => {
+                                audio.init();
+                                audio.playPurchase();
+                                vibe(15);
+                                gameSave.currency -= upgCost;
+                                ownedMap[item.id] = lvl + 1;
+                                gameSave.equipped[activeGearTab] = item.id;
+                                writeGameSave();
+                                refreshHomePreview();
+                                renderGearItems();
+                            });
+                        }
+                        right.appendChild(upgBtn);
+                    } else {
+                        const maxTag = document.createElement('span');
+                        maxTag.className = 'px-2 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 font-arcade text-[9px] font-black text-amber-300';
+                        maxTag.textContent = 'MAX LV 3';
+                        right.appendChild(maxTag);
+                    }
+
+                    const eqBtn = document.createElement('button');
+                    eqBtn.className = `px-2.5 py-2 rounded-lg font-arcade text-[10px] font-black tracking-wider uppercase cursor-pointer ${
+                        isEquipped
+                            ? 'bg-emerald-500/25 border border-emerald-400 text-emerald-300'
+                            : 'bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white'
+                    }`;
+                    eqBtn.textContent = isEquipped ? 'EQUIPPED' : 'EQUIP';
+                    if (!isEquipped) {
+                        eqBtn.addEventListener('click', () => {
+                            audio.init();
+                            audio.playPurchase();
+                            vibe(10);
+                            gameSave.equipped[activeGearTab] = item.id;
+                            writeGameSave();
+                            refreshHomePreview();
+                            renderGearItems();
+                        });
+                    }
+                    right.appendChild(eqBtn);
+                }
+
+                row.appendChild(iconBox);
+                row.appendChild(left);
+                row.appendChild(right);
+                listEl.appendChild(row);
+            });
+
+            listEl.scrollTop = prevScroll;
+            updateGearScrollIndicator();
+        }
+
+        /**
+         * ============================================================================
+         * 7B. CRISP VISUAL THUMBNAIL RENDERER FOR ALL 20 WEAPONS, BELTS & BAND/SCARF
+         * ============================================================================
+         */
+        function drawGearThumbnail(c, tab, item, lvl) {
+            try {
+                const g = c.getContext('2d');
+                g.clearRect(0, 0, 104, 104);
+
+                const rad = g.createRadialGradient(52, 52, 6, 52, 52, 48);
+                if (tab === 'weapons') {
+                    rad.addColorStop(0, lvl === 3 ? 'rgba(251, 191, 36, 0.34)' : lvl === 2 ? 'rgba(56, 189, 248, 0.28)' : 'rgba(226, 232, 240, 0.18)');
+                } else {
+                    rad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+                }
+                rad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+                g.fillStyle = rad;
+                g.fillRect(0, 0, 104, 104);
+
+                g.save();
+                g.translate(52, 52);
+
+                if (tab === 'weapons') {
+                    const bladeSteel = lvl === 3 ? '#fde68a' : lvl === 2 ? '#bae6fd' : '#e2e8f0';
+                    const bladeEdge = lvl === 3 ? '#f59e0b' : lvl === 2 ? '#38bdf8' : '#94a3b8';
+                    const gripDark = '#0f172a';
+                    const goldTrim = '#fbbf24';
+                    const t = item.type;
+
+                    g.lineCap = 'round';
+                    g.lineJoin = 'round';
+
+                    if (t === 'unarmed') {
+                        g.fillStyle = '#1e293b';
+                        g.strokeStyle = '#e5e0d5';
+                        g.lineWidth = 3;
+                        g.beginPath();
+                        g.roundRect(-18, -16, 36, 30, 10);
+                        g.fill();
+                        g.stroke();
+
+                        g.fillStyle = '#e5e0d5';
+                        g.fillRect(-15, -4, 30, 6);
+                        g.fillRect(-14, 6, 28, 7);
+                        g.strokeStyle = '#64748b';
+                        g.lineWidth = 1.5;
+                        g.beginPath();
+                        g.moveTo(-6, -15); g.lineTo(-6, -5);
+                        g.moveTo(2, -15); g.lineTo(2, -5);
+                        g.moveTo(10, -15); g.lineTo(10, -5);
+                        g.stroke();
+                    } else if (t === 'knuckles') {
+                        g.strokeStyle = bladeSteel;
+                        g.fillStyle = bladeEdge;
+                        g.lineWidth = 4.5;
+                        [-18, -6, 6, 18].forEach(rx => {
+                            g.beginPath();
+                            g.arc(rx, -4, 6, 0, Math.PI * 2);
+                            g.stroke();
+                        });
+                        g.beginPath();
+                        g.roundRect(-20, 4, 40, 11, 5);
+                        g.fill();
+                    } else {
+                        g.rotate(-0.72);
+                        g.shadowBlur = lvl >= 2 ? 10 : 4;
+                        g.shadowColor = bladeEdge;
+
+                        if (t === 'dagger') {
+                            g.fillStyle = gripDark;
+                            g.fillRect(-32, -4, 16, 8);
+                            g.fillStyle = goldTrim;
+                            g.fillRect(-17, -9, 4, 18);
+                            g.fillStyle = bladeSteel;
+                            g.strokeStyle = bladeEdge;
+                            g.lineWidth = 2;
+                            g.beginPath();
+                            g.moveTo(-13, -6);
+                            g.lineTo(34, 0);
+                            g.lineTo(-13, 6);
+                            g.closePath();
+                            g.fill();
+                            g.stroke();
+                        } else if (t === 'claws') {
+                            g.fillStyle = gripDark;
+                            g.fillRect(-30, -11, 18, 22);
+                            g.fillStyle = bladeSteel;
+                            [-8, 0, 8].forEach(cy => {
+                                g.beginPath();
+                                g.moveTo(-12, cy - 2.5);
+                                g.lineTo(32, cy);
+                                g.lineTo(-12, cy + 2.5);
+                                g.closePath();
+                                g.fill();
+                            });
+                        } else if (t === 'sai') {
+                            g.fillStyle = gripDark;
+                            g.fillRect(-34, -3.5, 16, 7);
+                            g.strokeStyle = bladeSteel;
+                            g.lineWidth = 3.5;
+                            g.beginPath();
+                            g.arc(-14, 0, 12, -Math.PI * 0.55, Math.PI * 0.55);
+                            g.stroke();
+                            g.fillStyle = bladeSteel;
+                            g.beginPath();
+                            g.moveTo(-16, -2.5);
+                            g.lineTo(36, 0);
+                            g.lineTo(-16, 2.5);
+                            g.closePath();
+                            g.fill();
+                        } else if (t === 'tonfa') {
+                            g.fillStyle = '#78350f';
+                            g.strokeStyle = bladeSteel;
+                            g.lineWidth = 2;
+                            g.beginPath();
+                            g.roundRect(-34, -5, 68, 10, 4);
+                            g.fill();
+                            g.stroke();
+                            g.fillRect(-14, 4, 9, 18);
+                        } else if (t === 'nunchaku') {
+                            g.rotate(0.45);
+                            g.fillStyle = '#92400e';
+                            g.strokeStyle = goldTrim;
+                            g.lineWidth = 2;
+                            g.beginPath();
+                            g.roundRect(-26, -14, 9, 36, 3);
+                            g.fill();
+                            g.stroke();
+                            g.beginPath();
+                            g.roundRect(14, -8, 9, 36, 3);
+                            g.fill();
+                            g.stroke();
+                            g.strokeStyle = bladeSteel;
+                            g.lineWidth = 3;
+                            g.beginPath();
+                            g.moveTo(-21, -14);
+                            g.quadraticCurveTo(-2, -32, 18, -8);
+                            g.stroke();
+                        } else if (t === 'staff') {
+                            g.fillStyle = '#b45309';
+                            g.strokeStyle = goldTrim;
+                            g.lineWidth = 2;
+                            g.beginPath();
+                            g.roundRect(-42, -4.5, 84, 9, 4);
+                            g.fill();
+                            g.stroke();
+                            g.fillStyle = goldTrim;
+                            g.fillRect(-36, -5, 6, 10);
+                            g.fillRect(30, -5, 6, 10);
+                        } else if (t === 'sword' || t === 'katana') {
+                            g.fillStyle = gripDark;
+                            g.fillRect(-38, -3.5, 18, 7);
+                            g.fillStyle = goldTrim;
+                            g.fillRect(-20, -10, 4, 20);
+                            g.fillStyle = bladeSteel;
+                            g.strokeStyle = bladeEdge;
+                            g.lineWidth = 1.8;
+                            g.beginPath();
+                            g.moveTo(-16, -3.5);
+                            g.quadraticCurveTo(14, -6, 40, -9);
+                            g.lineTo(35, 2.5);
+                            g.quadraticCurveTo(12, 3, -16, 3.5);
+                            g.closePath();
+                            g.fill();
+                            g.stroke();
+                        } else if (t === 'twinswords') {
+                            [-7, 7].forEach((offsetY, k) => {
+                                g.save();
+                                g.translate(0, offsetY);
+                                g.rotate(k === 0 ? -0.14 : 0.14);
+                                g.fillStyle = gripDark;
+                                g.fillRect(-34, -2.5, 14, 5);
+                                g.fillStyle = goldTrim;
+                                g.fillRect(-20, -7, 3, 14);
+                                g.fillStyle = bladeSteel;
+                                g.beginPath();
+                                g.moveTo(-17, -2.5);
+                                g.lineTo(36, -4);
+                                g.lineTo(32, 2.5);
+                                g.lineTo(-17, 2.5);
+                                g.closePath();
+                                g.fill();
+                                g.restore();
+                            });
+                        } else if (t === 'axe') {
+                            g.fillStyle = '#78350f';
+                            g.fillRect(-38, -3.5, 72, 7);
+                            g.fillStyle = bladeSteel;
+                            g.strokeStyle = bladeEdge;
+                            g.lineWidth = 2;
+                            g.beginPath();
+                            g.moveTo(10, -3);
+                            g.quadraticCurveTo(26, -24, 34, -18);
+                            g.quadraticCurveTo(38, 0, 34, 18);
+                            g.quadraticCurveTo(26, 24, 10, 3);
+                            g.closePath();
+                            g.fill();
+                            g.stroke();
+                        } else if (t === 'hammer') {
+                            g.fillStyle = '#78350f';
+                            g.fillRect(-38, -3.5, 68, 7);
+                            g.fillStyle = bladeSteel;
+                            g.strokeStyle = bladeEdge;
+                            g.lineWidth = 2.2;
+                            g.beginPath();
+                            g.roundRect(14, -19, 20, 38, 4);
+                            g.fill();
+                            g.stroke();
+                        } else if (t === 'broadsword') {
+                            g.fillStyle = gripDark;
+                            g.fillRect(-38, -4, 17, 8);
+                            g.fillStyle = goldTrim;
+                            g.fillRect(-21, -12, 5, 24);
+                            g.fillStyle = bladeSteel;
+                            g.strokeStyle = bladeEdge;
+                            g.lineWidth = 2;
+                            g.beginPath();
+                            g.moveTo(-16, -6.5);
+                            g.lineTo(32, -7.5);
+                            g.lineTo(40, 0);
+                            g.lineTo(32, 7.5);
+                            g.lineTo(-16, 6.5);
+                            g.closePath();
+                            g.fill();
+                            g.stroke();
+                        } else if (t === 'spear' || t === 'glaive') {
+                            g.fillStyle = '#78350f';
+                            g.fillRect(-42, -3, 58, 6);
+                            g.fillStyle = bladeSteel;
+                            g.strokeStyle = bladeEdge;
+                            g.lineWidth = 2;
+                            g.beginPath();
+                            g.moveTo(14, -5);
+                            g.quadraticCurveTo(28, -9, 42, 0);
+                            g.quadraticCurveTo(28, 8, 14, 4);
+                            g.closePath();
+                            g.fill();
+                            g.stroke();
+                        } else if (t === 'trident') {
+                            g.fillStyle = '#78350f';
+                            g.fillRect(-42, -3, 56, 6);
+                            g.fillStyle = bladeSteel;
+                            g.strokeStyle = bladeEdge;
+                            g.lineWidth = 2.2;
+                            g.beginPath();
+                            g.moveTo(14, -12); g.lineTo(14, 12);
+                            g.moveTo(14, 0); g.lineTo(42, 0);
+                            g.moveTo(14, -11); g.lineTo(35, -11);
+                            g.moveTo(14, 11); g.lineTo(35, 11);
+                            g.stroke();
+                        } else if (t === 'halberd') {
+                            g.fillStyle = '#78350f';
+                            g.fillRect(-42, -3, 60, 6);
+                            g.fillStyle = bladeSteel;
+                            g.strokeStyle = bladeEdge;
+                            g.lineWidth = 2;
+                            g.beginPath();
+                            g.moveTo(16, -4);
+                            g.lineTo(42, 0);
+                            g.lineTo(16, 4);
+                            g.moveTo(10, 3);
+                            g.quadraticCurveTo(22, 22, 32, 14);
+                            g.lineTo(24, 3);
+                            g.closePath();
+                            g.fill();
+                            g.stroke();
+                        } else if (t === 'chainblade' || t === 'scythe') {
+                            g.fillStyle = '#78350f';
+                            g.fillRect(-38, -3, 64, 6);
+                            g.fillStyle = bladeSteel;
+                            g.strokeStyle = bladeEdge;
+                            g.lineWidth = 2;
+                            g.beginPath();
+                            g.moveTo(22, -3);
+                            g.quadraticCurveTo(38, 22, 10, 34);
+                            g.quadraticCurveTo(24, 18, 16, 3);
+                            g.closePath();
+                            g.fill();
+                            g.stroke();
+                        }
+                    }
+                } else if (tab === 'belts') {
+                    g.fillStyle = item.color;
+                    g.strokeStyle = lvl >= 2 ? item.trim : 'rgba(255,255,255,0.45)';
+                    g.lineWidth = lvl === 3 ? 2.5 : 1.5;
+
+                    g.beginPath();
+                    g.ellipse(0, -6, 28, 11, 0, 0, Math.PI * 2);
+                    g.fill();
+                    g.stroke();
+
+                    g.beginPath();
+                    g.moveTo(-4, -2);
+                    g.quadraticCurveTo(-18, 14, -26, 28);
+                    g.lineTo(-16, 32);
+                    g.quadraticCurveTo(-10, 16, 2, 2);
+                    g.closePath();
+                    g.fill();
+                    g.stroke();
+
+                    g.beginPath();
+                    g.moveTo(4, -2);
+                    g.quadraticCurveTo(18, 14, 26, 28);
+                    g.lineTo(16, 32);
+                    g.quadraticCurveTo(10, 16, -2, 2);
+                    g.closePath();
+                    g.fill();
+                    g.stroke();
+
+                    g.beginPath();
+                    g.roundRect(-8, -11, 16, 14, 4);
+                    g.fill();
+                    g.stroke();
+                } else {
+                    g.fillStyle = item.color;
+                    g.strokeStyle = 'rgba(255,255,255,0.4)';
+                    g.lineWidth = 1.5;
+
+                    g.beginPath();
+                    g.roundRect(-24, -24, 38, 10, 4);
+                    g.fill();
+                    g.stroke();
+
+                    g.beginPath();
+                    g.moveTo(12, -22);
+                    g.quadraticCurveTo(26, -28, 34, -18);
+                    g.lineTo(28, -12);
+                    g.quadraticCurveTo(20, -18, 12, -16);
+                    g.closePath();
+                    g.fill();
+
+                    g.fillStyle = item.shade;
+                    g.beginPath();
+                    g.ellipse(-2, 12, 24, 13, -0.08, 0, Math.PI * 2);
+                    g.fill();
+
+                    g.fillStyle = item.color;
+                    g.beginPath();
+                    g.ellipse(-2, 9, 23, 11, -0.08, 0, Math.PI * 2);
+                    g.fill();
+                    g.stroke();
+
+                    g.beginPath();
+                    g.moveTo(14, 12);
+                    g.quadraticCurveTo(26, 20, 32, 30);
+                    g.lineTo(22, 33);
+                    g.quadraticCurveTo(16, 23, 8, 17);
+                    g.closePath();
+                    g.fill();
+                }
+
+                g.restore();
+            } catch (err) {}
+        }
+
+        /**
+         * ============================================================================
+         * 8. COMBAT ENGINE, AUTO-BLOCK, AI & CHAPTER PROGRESSION
+         * ============================================================================
+         */
+        function startFight() {
+            audio.init();
+            audio.startMusic();
+            enterLandscapeFullscreen();
+            closeGearModal();
+
+            roundNum = 1;
+            p1Wins = 0;
+            p2Wins = 0;
+            maxComboRecord = 0;
+
+            document.getElementById('homeOverlay').classList.add('hidden');
+            document.getElementById('resultModal').classList.add('hidden');
+            document.getElementById('pauseModal').classList.add('hidden');
+            document.getElementById('fightHud').classList.remove('hidden');
+            document.getElementById('combatControls').classList.remove('hidden');
+
+            setupRound();
+        }
+
+        function setupRound() {
+            const chap = CHAPTERS[gameSave.chapterIdx % CHAPTERS.length];
+            const oppSpec = chap.opponents[gameSave.stageIdx];
+            const heroStats = getHeroStats();
+
+            const p1Loadout = {
+                weapon: getEquippedWeapon(),
+                belt: getEquippedBelt(),
+                bandScarf: getEquippedBandScarf()
+            };
+
+            const oppWeaponBase = WEAPONS_LIST.find(w => w.id === oppSpec.weapon) || WEAPONS_LIST[0];
+            const oppBeltBase = BELTS_LIST.find(b => b.id === oppSpec.belt) || BELTS_LIST[0];
+            const oppBandBase = BAND_SCARF_LIST.find(bs => bs.id === oppSpec.band) || BAND_SCARF_LIST[0];
+
+            const oppLvl = oppSpec.isBoss ? 3 : Math.min(3, 1 + Math.floor(gameSave.stageIdx / 2));
+            const p2Loadout = {
+                weapon: {
+                    ...oppWeaponBase,
+                    level: oppLvl,
+                    effectiveDmg: Math.round(10 * oppSpec.dmgMult)
+                },
+                belt: { ...oppBeltBase, level: oppLvl },
+                bandScarf: { ...oppBandBase, level: oppLvl, effectiveBonusDmg: 0, effectiveCrit: oppSpec.isBoss ? 22 : 10 }
+            };
+
+            const oppMaxHp = Math.round(115 * oppSpec.hpMult);
+            const oppScale = oppSpec.isBoss ? 1.14 : 1.04;
+
+            p1 = createStickmanFighter(true, width * 0.28, p1Loadout, '#ffffff', 1.04, heroStats.maxHp);
+            p2 = createStickmanFighter(false, width * 0.72, p2Loadout, oppSpec.eyeColor, oppScale, oppMaxHp);
+
+            document.getElementById('p2NameLabel').textContent = oppSpec.name;
+            document.getElementById('fightRoundText').textContent = `ROUND ${roundNum}`;
+
+            projectiles = [];
+            particles = [];
+            slashTrails = [];
+            floatingCallouts = [];
+
+            roundClock = 99;
+            clockTimer = 0;
+            gameState = STATE.INTRO;
+            stateTimer = 1.45;
+
+            updateFightHUD();
+            showBanner(`ROUND ${roundNum}`, oppSpec.isBoss ? `BOSS: ${oppSpec.name}` : 'FIGHT');
+            audio.playGong();
+        }
+
+        function showBanner(main, sub) {
+            const ov = document.getElementById('announcerOverlay');
+            const mEl = document.getElementById('bannerMain');
+            const sEl = document.getElementById('bannerSub');
+            mEl.textContent = main;
+            sEl.textContent = sub;
+            ov.classList.remove('hidden');
+            mEl.classList.remove('banner-anim');
+            void mEl.offsetWidth;
+            mEl.classList.add('banner-anim');
+        }
+
+        function hideBanner() {
+            document.getElementById('announcerOverlay').classList.add('hidden');
+        }
+
+        function addCallout(x, y, text, color = '#fbbf24') {
+            floatingCallouts.push({ x, y, vy: -52, text, color, alpha: 1.0 });
+        }
+
+        function spawnImpactParticles(x, y, color, count = 12) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 85 + Math.random() * 230;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 45,
+                    size: 2.2 + Math.random() * 2.5,
+                    color,
+                    alpha: 1,
+                    decay: 2.8 + Math.random() * 1.6
+                });
+            }
+        }
+
+        function triggerBackdash(fighter, dir) {
+            if (gameState !== STATE.FIGHTING || fighter.state !== 'idle') return;
+            if (fighter.y < getFloorY() - 5) return;
+            fighter.state = 'backdash';
+            fighter.stateTime = 0.24;
+            fighter.vx = dir * 560;
+            fighter.vy = -125;
+            audio.playSwing('fist');
+        }
+
+        function triggerAttack(fighter, kind) {
+            if (gameState !== STATE.FIGHTING) return;
+            if (fighter.state === 'hitstun' || fighter.state === 'ko' || fighter.state === 'special') return;
+
+            if (kind === 'special') {
+                if (fighter.chi < 100 || fighter.state !== 'idle') return;
+                fighter.chi = 0;
+                fighter.state = 'special';
+                fighter.attackKind = 'special';
+                fighter.stateTime = 0.44;
+                fighter.hitLanded = false;
+                audio.playChiBlast();
+                vibe(25);
+                updateFightHUD();
+                return;
+            }
+
+            if (fighter.state === 'idle') {
+                fighter.state = 'attack';
+                fighter.attackKind = kind;
+                fighter.comboStep = 1;
+                fighter.hitLanded = false;
+                const spd = kind === 'punch' ? fighter.weapon.speed : 1.12;
+                fighter.stateTime = (kind === 'punch' ? 0.30 : 0.36) / spd;
+                fighter.vx = fighter.facing * 95;
+                audio.playSwing(kind === 'punch' ? fighter.weapon.sfx : 'fist');
+            } else if (fighter.state === 'attack' && fighter.hitLanded && fighter.comboStep < 3) {
+                fighter.comboStep++;
+                fighter.attackKind = kind;
+                fighter.hitLanded = false;
+                const spd = kind === 'punch' ? fighter.weapon.speed : 1.12;
+                fighter.stateTime = (kind === 'punch' ? 0.32 : 0.38) / spd;
+                fighter.vx = fighter.facing * 125;
+                audio.playSwing(kind === 'punch' ? fighter.weapon.sfx : 'fist');
+            }
+        }
+
+        function updateFighter(f, opp, dt) {
+            const floorY = getFloorY();
+            const bounds = getArenaBounds();
+
+            f.pose.breathClock += dt * 3.8;
+            if (f.comboReset > 0) {
+                f.comboReset -= dt;
+                if (f.comboReset <= 0) f.comboCount = 0;
+            }
+
+            if (f.state !== 'ko' && f.state !== 'victory' && f.state !== 'attack' && f.state !== 'special') {
+                f.facing = opp.x >= f.x ? 1 : -1;
+            }
+
+            let moveX = 0;
+            let wantJump = false;
+            let wantCrouch = false;
+
+            if (gameState === STATE.FIGHTING && f.state !== 'ko' && f.state !== 'victory') {
+                if (f.isHero) {
+                    if (controls.left) moveX -= 1;
+                    if (controls.right) moveX += 1;
+                    wantJump = controls.up;
+                    wantCrouch = controls.down;
+                } else {
+                    const ai = computeOpponentAI(f, opp, dt);
+                    moveX = ai.moveX;
+                    wantJump = ai.jump;
+                    wantCrouch = ai.crouch;
+                    if (ai.action) triggerAttack(f, ai.action);
+                }
+            }
+
+            const onGround = f.y >= floorY - 1;
+            f.isCrouching = onGround && wantCrouch && f.state === 'idle';
+
+            // Shadow Fight 2 Auto-Block
+            const holdingAway = (moveX < 0 && f.facing === 1) || (moveX > 0 && f.facing === -1);
+            const standingStill = moveX === 0 && onGround && !f.isCrouching;
+            f.isBlocking = (f.state === 'idle') && (holdingAway || (standingStill && opp.state === 'attack'));
+
+            const targetBlock = f.isBlocking ? 1 : 0;
+            f.pose.blockLerp += (targetBlock - f.pose.blockLerp) * Math.min(1, dt * 18);
+
+            const targetCrouch = f.isCrouching ? 1 : 0;
+            f.pose.crouchLerp += (targetCrouch - f.pose.crouchLerp) * Math.min(1, dt * 16);
+
+            if (f.state === 'idle') {
+                if (wantJump && onGround && !f.isCrouching) {
+                    f.vy = -660;
+                    f.vx = moveX * 300;
+                    audio.playSwing('fist');
+                }
+                if (onGround) {
+                    const spd = f.isCrouching ? 120 : (moveX * f.facing > 0 ? 295 : 235);
+                    f.vx = moveX * spd;
+                } else {
+                    f.vx += moveX * 480 * dt;
+                    f.vx = Math.max(-330, Math.min(330, f.vx));
+                }
+            } else if (f.state === 'attack') {
+                f.stateTime -= dt;
+                f.vx *= Math.pow(0.06, dt);
+
+                const totalDur = f.attackKind === 'punch' ? 0.30 : 0.36;
+                const prog = Math.max(0, Math.min(1, 1 - f.stateTime / totalDur));
+                if (f.attackKind === 'punch') {
+                    f.pose.swingProg = Math.sin(prog * Math.PI);
+                    f.pose.kickProg = 0;
+                } else {
+                    f.pose.kickProg = Math.sin(prog * Math.PI);
+                    f.pose.swingProg = 0;
+                }
+
+                if (!f.hitLanded && prog >= 0.34 && prog <= 0.68) {
+                    evaluateMeleeHit(f, opp);
+                }
+
+                if (f.stateTime <= 0) {
+                    f.state = 'idle';
+                    f.attackKind = null;
+                    f.pose.swingProg = 0;
+                    f.pose.kickProg = 0;
+                }
+            } else if (f.state === 'special') {
+                f.stateTime -= dt;
+                f.vx *= Math.pow(0.05, dt);
+                if (!f.hitLanded && f.stateTime <= 0.24) {
+                    f.hitLanded = true;
+                    projectiles.push({
+                        owner: f,
+                        x: f.x + f.facing * 58,
+                        y: f.y - 98,
+                        vx: f.facing * 720,
+                        radius: 22,
+                        life: 1.5
+                    });
+                    spawnImpactParticles(f.x + f.facing * 52, f.y - 98, '#38bdf8', 14);
+                }
+                if (f.stateTime <= 0) {
+                    f.state = 'idle';
+                    f.attackKind = null;
+                }
+            } else if (f.state === 'backdash' || f.state === 'hitstun') {
+                f.stateTime -= dt;
+                f.vx *= Math.pow(0.08, dt);
+                if (f.stateTime <= 0 && f.hp > 0) {
+                    f.state = 'idle';
+                }
+            } else if (f.state === 'ko' || f.state === 'victory') {
+                f.vx *= Math.pow(0.05, dt);
+            }
+
+            f.vy += 1880 * dt;
+            f.x += f.vx * dt;
+            f.y += f.vy * dt;
+
+            if (f.y >= floorY) {
+                f.y = floorY;
+                f.vy = 0;
+            }
+            f.x = Math.max(bounds.left, Math.min(bounds.right, f.x));
+
+            const speedRatio = Math.min(1, Math.abs(f.vx) / 260);
+            if (onGround && speedRatio > 0.08 && f.state === 'idle') {
+                f.pose.stridePhase += dt * 13 * speedRatio;
+                f.pose.strideWeight += (speedRatio - f.pose.strideWeight) * Math.min(1, dt * 14);
+            } else {
+                f.pose.strideWeight *= Math.pow(0.05, dt);
+            }
+
+            const targetLean = f.state === 'attack' ? 0.22 : (moveX * f.facing * 0.14 + 0.05);
+            f.pose.leanAngle += (targetLean - f.pose.leanAngle) * Math.min(1, dt * 14);
+        }
+
+        function computeOpponentAI(ai, player, dt) {
+            ai.aiTimer -= dt;
+            const chap = CHAPTERS[gameSave.chapterIdx % CHAPTERS.length];
+            const oppSpec = chap.opponents[gameSave.stageIdx];
+            const isBoss = !!oppSpec.isBoss;
+
+            const dist = Math.abs(player.x - ai.x);
+            const idealRange = ai.weapon.reach * 0.92;
+            const res = { moveX: 0, jump: false, crouch: false, action: null };
+
+            if (player.state === 'attack' && dist < idealRange + 28) {
+                if (Math.random() < (isBoss ? 0.65 : 0.35)) {
+                    res.moveX = -ai.facing;
+                    return res;
+                }
+            }
+
+            if (dist > idealRange) {
+                res.moveX = ai.facing;
+            } else if (dist < 52) {
+                res.moveX = -ai.facing;
+            }
+
+            if (ai.aiTimer <= 0) {
+                ai.aiTimer = isBoss ? (0.28 + Math.random() * 0.25) : (0.45 + Math.random() * 0.42);
+                if (ai.chi >= 100 && dist < 380 && Math.random() < 0.75) {
+                    res.action = 'special';
+                } else if (dist <= idealRange + 16) {
+                    res.action = Math.random() < 0.62 ? 'punch' : 'kick';
+                } else if (isBoss && Math.random() < 0.14) {
+                    res.jump = true;
+                }
+            }
+            return res;
+        }
+
+        function evaluateMeleeHit(attacker, defender) {
+            const reach = attacker.attackKind === 'punch' ? attacker.weapon.reach : 98;
+            const dx = (defender.x - attacker.x) * attacker.facing;
+            const dy = Math.abs(defender.y - attacker.y);
+
+            if (dx >= -18 && dx <= reach && dy < 76) {
+                attacker.hitLanded = true;
+                const hitX = defender.x - attacker.facing * 18;
+                const hitY = defender.y - 88;
+
+                slashTrails.push({
+                    x: attacker.x + attacker.facing * (reach * 0.65),
+                    y: attacker.y - 90,
+                    facing: attacker.facing,
+                    radius: reach * 0.78,
+                    alpha: 0.9
+                });
+
+                if (defender.isBlocking) {
+                    const chip = Math.max(1, Math.round(attacker.weapon.effectiveDmg * 0.15));
+                    defender.hp = Math.max(1, defender.hp - chip);
+                    defender.vx = attacker.facing * 150;
+                    attacker.chi = Math.min(100, attacker.chi + 8);
+                    defender.chi = Math.min(100, defender.chi + 12);
+                    audio.playBlock(attacker.weapon.sfx);
+                    spawnImpactParticles(hitX, hitY, '#94a3b8', 7);
+                    addCallout(defender.x, defender.y - 135, 'BLOCKED', '#cbd5e1');
+                    hitStop = 0.03;
+                    updateFightHUD();
+                    return;
+                }
+
+                const base = attacker.attackKind === 'punch'
+                    ? (attacker.weapon.effectiveDmg + attacker.bandScarf.effectiveBonusDmg)
+                    : Math.round((attacker.weapon.effectiveDmg + attacker.bandScarf.effectiveBonusDmg) * 0.85);
+                const stepMult = 1 + (attacker.comboStep - 1) * 0.2;
+                const isCrit = Math.random() * 100 < attacker.bandScarf.effectiveCrit;
+                const dmg = Math.max(3, Math.round(base * stepMult * (isCrit ? 1.45 : 1.0)));
+
+                defender.hp = Math.max(0, defender.hp - dmg);
+                defender.state = 'hitstun';
+                defender.stateTime = attacker.comboStep === 3 ? 0.34 : 0.22;
+                defender.vx = attacker.facing * (attacker.comboStep === 3 ? 340 : 185);
+                if (attacker.comboStep === 3) defender.vy = -190;
+
+                attacker.chi = Math.min(100, attacker.chi + 18);
+                defender.chi = Math.min(100, defender.chi + 10);
+
+                attacker.comboCount++;
+                attacker.comboReset = 1.65;
+                if (attacker.isHero && attacker.comboCount > maxComboRecord) {
+                    maxComboRecord = attacker.comboCount;
+                }
+
+                audio.playHit(attacker.attackKind === 'punch' ? attacker.weapon.sfx : 'fist');
+                spawnImpactParticles(hitX, hitY, isCrit ? '#fbbf24' : '#f87171', isCrit ? 15 : 10);
+                if (isCrit) addCallout(defender.x, defender.y - 142, `CRITICAL -${dmg}`, '#fbbf24');
+                else if (attacker.comboCount >= 2) addCallout(defender.x, defender.y - 138, `${attacker.comboCount} HITS`, '#38bdf8');
+
+                hitStop = attacker.comboStep === 3 ? 0.065 : 0.04;
+                screenShake = attacker.comboStep === 3 ? 9 : 4.5;
+                if (attacker.isHero) vibe(attacker.comboStep === 3 ? 25 : 12);
+
+                updateFightHUD();
+                checkKO();
+            }
+        }
+
+        function updateProjectiles(dt) {
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                p.x += p.vx * dt;
+                p.life -= dt;
+
+                const target = p.owner === p1 ? p2 : p1;
+                if (target && Math.abs(p.x - target.x) < 42 && Math.abs(p.y - (target.y - 88)) < 68) {
+                    const dmg = Math.round((p.owner.weapon.effectiveDmg + p.owner.bandScarf.effectiveBonusDmg) * 1.9);
+                    target.hp = Math.max(0, target.hp - dmg);
+                    target.state = 'hitstun';
+                    target.stateTime = 0.38;
+                    target.vx = p.owner.facing * 420;
+                    target.vy = -210;
+
+                    audio.playHit('heavy');
+                    spawnImpactParticles(p.x, p.y, '#38bdf8', 22);
+                    addCallout(target.x, target.y - 145, `CHI BLAST -${dmg}`, '#38bdf8');
+                    hitStop = 0.075;
+                    screenShake = 12;
+                    projectiles.splice(i, 1);
+                    updateFightHUD();
+                    checkKO();
+                    continue;
+                }
+
+                if (p.life <= 0 || p.x < -60 || p.x > width + 60) {
+                    projectiles.splice(i, 1);
+                }
+            }
+        }
+
+        function checkKO() {
+            if (gameState !== STATE.FIGHTING) return;
+            if (p1.hp <= 0 || p2.hp <= 0) {
+                if (p1.hp <= 0 && p2.hp <= 0) {
+                    p1.state = 'ko';
+                    p2.state = 'ko';
+                    showBanner('DOUBLE K.O.', 'DRAW ROUND');
+                } else if (p2.hp <= 0) {
+                    p2.state = 'ko';
+                    p1.state = 'victory';
+                    p1Wins++;
+                    showBanner('K.O.', 'SHADOW RYU WINS');
+                } else {
+                    p1.state = 'ko';
+                    p2.state = 'victory';
+                    p2Wins++;
+                    showBanner('K.O.', 'DEFEATED');
+                }
+                audio.playGong();
+                updateFightHUD();
+                gameState = STATE.ROUND_END;
+                stateTimer = 2.3;
+            }
+        }
+
+        function handleTimeOver() {
+            const p1Pct = p1.hp / p1.maxHp;
+            const p2Pct = p2.hp / p2.maxHp;
+            if (p1Pct >= p2Pct) {
+                p1.state = 'victory';
+                p1Wins++;
+                showBanner('TIME OVER', 'SHADOW RYU WINS');
+            } else {
+                p2.state = 'victory';
+                p2Wins++;
+                showBanner('TIME OVER', 'OPPONENT WINS');
+            }
+            audio.playGong();
+            updateFightHUD();
+            gameState = STATE.ROUND_END;
+            stateTimer = 2.3;
+        }
+
+        function finishMatch(heroWon) {
+            gameState = STATE.MATCH_END;
+            hideBanner();
+            document.getElementById('combatControls').classList.add('hidden');
+
+            const chap = CHAPTERS[gameSave.chapterIdx % CHAPTERS.length];
+            const oppSpec = chap.opponents[gameSave.stageIdx];
+
+            const tagEl = document.getElementById('resChapterTag');
+            const titleEl = document.getElementById('resTitle');
+            const descEl = document.getElementById('resDesc');
+            const rewEl = document.getElementById('resRewardSC');
+            const comboEl = document.getElementById('resCombo');
+            const nextBtn = document.getElementById('resContinueBtn');
+
+            comboEl.textContent = `${maxComboRecord} HITS`;
+
+            if (heroWon) {
+                const earned = oppSpec.reward;
+                gameSave.currency += earned;
+                rewEl.textContent = `+${earned} SC`;
+
+                if (oppSpec.isBoss) {
+                    tagEl.textContent = `${chap.title} • BOSS DEFEATED!`;
+                    titleEl.textContent = 'LOCATION CONQUERED';
+                    descEl.textContent = `You defeated Boss ${oppSpec.name} and unlocked the next chapter!`;
+                    gameSave.stageIdx = 0;
+                    gameSave.chapterIdx = (gameSave.chapterIdx + 1) % CHAPTERS.length;
+                } else {
+                    tagEl.textContent = `${chap.title} • ${oppSpec.role} DEFEATED`;
+                    titleEl.textContent = 'VICTORY';
+                    descEl.textContent = `You defeated ${oppSpec.name}. Prepare for the next challenger!`;
+                    gameSave.stageIdx++;
+                }
+                nextBtn.textContent = 'NEXT FIGHT';
+                writeGameSave();
+            } else {
+                const consolation = Math.round(oppSpec.reward * 0.25);
+                gameSave.currency += consolation;
+                tagEl.textContent = `${chap.title} • ${oppSpec.name}`;
+                titleEl.textContent = 'DEFEAT';
+                descEl.textContent = 'Upgrade your Weapon, Belt, or Band & Scarf in the Dojo to grow stronger.';
+                rewEl.textContent = `+${consolation} SC`;
+                nextBtn.textContent = 'REMATCH';
+                writeGameSave();
+            }
+
+            updateHomeHUD();
+            document.getElementById('resultModal').classList.remove('hidden');
+        }
+
+        function updateFightHUD() {
+            if (!p1 || !p2) return;
+            const p1Pct = Math.max(0, Math.round((p1.hp / p1.maxHp) * 100));
+            const p2Pct = Math.max(0, Math.round((p2.hp / p2.maxHp) * 100));
+
+            document.getElementById('p1HpBar').style.width = `${p1Pct}%`;
+            document.getElementById('p1HpTrail').style.width = `${p1Pct}%`;
+            document.getElementById('p1HpLabel').textContent = `${p1Pct}%`;
+
+            document.getElementById('p2HpBar').style.width = `${p2Pct}%`;
+            document.getElementById('p2HpTrail').style.width = `${p2Pct}%`;
+            document.getElementById('p2HpLabel').textContent = `${p2Pct}%`;
+
+            const chiPct = Math.min(100, Math.round(p1.chi));
+            document.getElementById('p1ChiBar').style.width = `${chiPct}%`;
+            document.getElementById('p1ChiPct').textContent = `${chiPct}%`;
+            const specBtn = document.getElementById('btnSpecial');
+            if (chiPct >= 100) {
+                document.getElementById('p1ChiStatus').textContent = 'CHI BLAST READY!';
+                specBtn.classList.add('chi-ready-pulse');
+            } else {
+                document.getElementById('p1ChiStatus').textContent = 'CHI ENERGY';
+                specBtn.classList.remove('chi-ready-pulse');
+            }
+
+            const p1Dots = document.getElementById('p1RoundsBox').children;
+            const p2Dots = document.getElementById('p2RoundsBox').children;
+            for (let i = 0; i < 2; i++) {
+                p1Dots[i].className = i < p1Wins
+                    ? 'w-2.5 h-2.5 rotate-45 border border-amber-200 bg-amber-400 shadow-[0_0_8px_#fbbf24]'
+                    : 'w-2.5 h-2.5 rotate-45 border border-amber-400 bg-slate-950';
+                p2Dots[i].className = i < p2Wins
+                    ? 'w-2.5 h-2.5 rotate-45 border border-rose-200 bg-rose-500 shadow-[0_0_8px_#f43f5e]'
+                    : 'w-2.5 h-2.5 rotate-45 border border-rose-400 bg-slate-950';
+            }
+
+            const comboHud = document.getElementById('comboCounterHud');
+            if (p1.comboCount >= 2) {
+                comboHud.textContent = `${p1.comboCount} HITS`;
+                comboHud.classList.remove('hidden');
+            } else {
+                comboHud.classList.add('hidden');
+            }
+        }
+
+        function update(dt) {
+            if (gameState === STATE.PAUSED) return;
+
+            for (const pt of ambientPetals) {
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.rot += pt.rotSpd * dt;
+                if (pt.x < -15) pt.x = width + 15;
+                if (pt.y > height + 15) {
+                    pt.y = -15;
+                    pt.x = Math.random() * width;
+                }
+            }
+
+            if (gameState === STATE.HOME) {
+                if (previewHero) {
+                    previewHero.pose.breathClock += dt * 3.4;
+                }
+                return;
+            }
+
+            if (hitStop > 0) {
+                hitStop -= dt;
+                return;
+            }
+            if (screenShake > 0) {
+                screenShake = Math.max(0, screenShake - 38 * dt);
+            }
+
+            if (gameState === STATE.INTRO) {
+                stateTimer -= dt;
+                updateFighter(p1, p2, dt);
+                updateFighter(p2, p1, dt);
+                if (stateTimer <= 0) {
+                    hideBanner();
+                    gameState = STATE.FIGHTING;
+                }
+            } else if (gameState === STATE.FIGHTING) {
+                clockTimer += dt;
+                if (clockTimer >= 1.0) {
+                    clockTimer -= 1.0;
+                    roundClock = Math.max(0, roundClock - 1);
+                    document.getElementById('fightTimerText').textContent = String(roundClock).padStart(2, '0');
+                    if (roundClock <= 0) handleTimeOver();
+                }
+
+                updateFighter(p1, p2, dt);
+                updateFighter(p2, p1, dt);
+                updateProjectiles(dt);
+            } else if (gameState === STATE.ROUND_END) {
+                stateTimer -= dt;
+                updateFighter(p1, p2, dt);
+                updateFighter(p2, p1, dt);
+                if (stateTimer <= 0) {
+                    if (p1Wins >= 2 || p2Wins >= 2) {
+                        finishMatch(p1Wins >= 2);
+                    } else {
+                        roundNum++;
+                        setupRound();
+                    }
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vy += 420 * dt;
+                pt.alpha -= pt.decay * dt;
+                if (pt.alpha <= 0) particles.splice(i, 1);
+            }
+            for (let i = slashTrails.length - 1; i >= 0; i--) {
+                slashTrails[i].alpha -= 4.2 * dt;
+                if (slashTrails[i].alpha <= 0) slashTrails.splice(i, 1);
+            }
+            for (let i = floatingCallouts.length - 1; i >= 0; i--) {
+                const fc = floatingCallouts[i];
+                fc.y += fc.vy * dt;
+                fc.alpha -= 1.15 * dt;
+                if (fc.alpha <= 0) floatingCallouts.splice(i, 1);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 9. SHADOW FIGHT 2 ATMOSPHERIC BACKGROUND RENDERER
+         * ============================================================================
+         */
+        function drawBackground() {
+            const chap = CHAPTERS[gameSave.chapterIdx % CHAPTERS.length];
+            const floorY = getFloorY();
+
+            const sky = ctx.createLinearGradient(0, 0, 0, floorY);
+            sky.addColorStop(0.0, chap.skyGradient[0]);
+            sky.addColorStop(0.28, chap.skyGradient[1]);
+            sky.addColorStop(0.58, chap.skyGradient[2]);
+            sky.addColorStop(0.84, chap.skyGradient[3]);
+            sky.addColorStop(1.0, chap.skyGradient[4]);
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, width, height);
+
+            const sunX = width * 0.5;
+            const sunY = floorY * 0.44;
+            const sunR = Math.min(width, height) * 0.17;
+            ctx.save();
+            ctx.fillStyle = chap.sunColor;
+            ctx.shadowBlur = 45;
+            ctx.shadowColor = chap.sunColor;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Distant Mountain Ridge Silhouette
+            ctx.fillStyle = 'rgba(12, 10, 18, 0.45)';
+            ctx.beginPath();
+            ctx.moveTo(0, floorY);
+            ctx.lineTo(0, floorY * 0.65);
+            ctx.lineTo(width * 0.22, floorY * 0.48);
+            ctx.lineTo(width * 0.48, floorY * 0.68);
+            ctx.lineTo(width * 0.76, floorY * 0.45);
+            ctx.lineTo(width, floorY * 0.62);
+            ctx.lineTo(width, floorY);
+            ctx.closePath();
+            ctx.fill();
+
+            // Traditional Pagoda / Torii Silhouette
+            ctx.fillStyle = 'rgba(9, 8, 15, 0.78)';
+            const pagX = width * 0.78;
+            ctx.fillRect(pagX - 24, floorY - 125, 48, 125);
+            for (let tier = 0; tier < 3; tier++) {
+                const ty = floorY - 58 - tier * 34;
+                const tw = 46 - tier * 8;
+                ctx.beginPath();
+                ctx.moveTo(pagX - tw, ty);
+                ctx.quadraticCurveTo(pagX, ty - 14, pagX + tw, ty);
+                ctx.lineTo(pagX + tw - 8, ty + 6);
+                ctx.lineTo(pagX - tw + 8, ty + 6);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Bamboo Stalks Framing Left & Right Edges
+            [width * 0.04, width * 0.075, width * 0.925, width * 0.96].forEach((bx, i) => {
+                ctx.fillStyle = i % 2 === 0 ? '#07060b' : '#110e18';
+                const bw = i % 2 === 0 ? 9 : 6;
+                ctx.fillRect(bx, 0, bw, floorY);
+                for (let jy = 45; jy < floorY; jy += 72) {
+                    ctx.fillRect(bx - 2, jy, bw + 4, 3);
+                }
+            });
+
+            // Falling Sakura Petals
+            ctx.fillStyle = 'rgba(254, 205, 211, 0.42)';
+            for (const pt of ambientPetals) {
+                ctx.save();
+                ctx.translate(pt.x, pt.y);
+                ctx.rotate(pt.rot);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, pt.size, pt.size * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Dark Dojo Arena Floor
+            const floorGrad = ctx.createLinearGradient(0, floorY, 0, height);
+            floorGrad.addColorStop(0, '#07060a');
+            floorGrad.addColorStop(1, '#020204');
+            ctx.fillStyle = floorGrad;
+            ctx.fillRect(0, floorY, width, height - floorY);
+
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, floorY);
+            ctx.lineTo(width, floorY);
+            ctx.stroke();
+        }
+
+        /**
+         * ============================================================================
+         * 10. EXACT "SHADOW RYU" CHARACTER RENDERER (REFERENCE 1000218032.PNG)
+         * ============================================================================
+         */
+        function drawShadowLimb(p0, p1, p2, thick1, thick2, wrapColor, isLeg = false) {
+            const black = '#12131a';
+            const outline = '#050508';
+            const rim = 'rgba(255, 255, 255, 0.22)';
+
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // Crisp Outer Dark Silhouette Outline
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = thick1 + 3.5;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+
+            ctx.lineWidth = thick2 + 3.5;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+
+            // Subtle Charcoal Rim Highlight
+            ctx.strokeStyle = rim;
+            ctx.lineWidth = thick1 + 1.2;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+
+            // Matte-Black Muscular-Slim Limb Core
+            ctx.strokeStyle = black;
+            ctx.lineWidth = thick1;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+
+            ctx.lineWidth = thick2;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+
+            // Off-White Martial Arts Forearm / Shin Bandage Wraps
+            const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+            const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            const wrapLen = isLeg ? 15 : 13;
+            const wrapStart = Math.max(4, dist - wrapLen - (isLeg ? 5 : 4));
+            const wx = p1.x + Math.cos(ang) * wrapStart;
+            const wy = p1.y + Math.sin(ang) * wrapStart;
+
+            ctx.save();
+            ctx.translate(wx, wy);
+            ctx.rotate(ang);
+            ctx.fillStyle = wrapColor;
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.roundRect(0, -(thick2 * 0.56), wrapLen, thick2 * 1.12, 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Criss-Cross Bandage Fold Lines
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(3, -(thick2 * 0.54));
+            ctx.lineTo(5, thick2 * 0.54);
+            ctx.moveTo(7.5, -(thick2 * 0.54));
+            ctx.lineTo(9.5, thick2 * 0.54);
+            ctx.moveTo(11, -(thick2 * 0.54));
+            ctx.lineTo(12.5, thick2 * 0.54);
+            ctx.stroke();
+            ctx.restore();
+
+            // Black Fist or Ninja Tabi Boot
+            ctx.fillStyle = black;
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 1.5;
+            if (isLeg) {
+                ctx.beginPath();
+                ctx.ellipse(p2.x + 5, p2.y + 1, 11, 5.5, 0.05, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.arc(p2.x, p2.y, 7.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+
+        function drawShadowRyuCharacter(f) {
+            if (!f) return;
+            const floorY = getFloorY();
+            const scale = f.scale || 1.0;
+            const black = '#12131a';
+            const outline = '#050508';
+            const rim = 'rgba(255, 255, 255, 0.22)';
+            const wrapWhite = '#e6e0d4';
+
+            // Ground Contact Shadow
+            const airDist = Math.max(0, floorY - f.y);
+            const shScale = Math.max(0.42, 1 - airDist / 360) * scale;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+            ctx.beginPath();
+            ctx.ellipse(f.x, floorY + 3, 44 * shScale, 8 * shScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(f.x, f.y);
+
+            if (f.state === 'ko') {
+                ctx.rotate(-f.facing * (Math.PI / 2.15));
+                ctx.translate(0, -18);
+            }
+
+            ctx.scale(f.facing * scale, scale);
+
+            const isAir = f.y < floorY - 4;
+            const breath = Math.sin(f.pose.breathClock) * 2.2;
+            const stride = Math.sin(f.pose.stridePhase) * f.pose.strideWeight;
+            const crouch = f.pose.crouchLerp * 24;
+            const lean = f.pose.leanAngle + 0.08;
+
+            // Stylized Anime Martial-Artist Proportions (Exact Match to Reference Sheet!)
+            const hip = { x: -3, y: -54 + breath + crouch };
+            const shoulder = { x: 4 + lean * 24, y: -98 + breath + crouch };
+            const head = { x: 7 + lean * 30, y: -125 + breath + crouch };
+
+            const bandColor = f.bandScarf.color;
+            const bandShade = f.bandScarf.shade;
+            const bandLvl = f.bandScarf.level || 1;
+            const beltColor = f.belt.color;
+            const beltTrim = f.belt.trim;
+            const beltLvl = f.belt.level || 1;
+            const wave1 = Math.sin(f.pose.breathClock * 1.7) * 7;
+            const wave2 = Math.cos(f.pose.breathClock * 1.45) * 6;
+
+            // --- 1. REAR LEG (WIDE ATHLETIC STANCE + WHITE SHIN WRAP) ---
+            let bKnee = { x: -22 - stride * 16, y: -28 + crouch * 0.45 };
+            let bFoot = { x: -34 - stride * 22, y: -5 };
+            if (isAir) {
+                bKnee = { x: -20, y: -36 };
+                bFoot = { x: -30, y: -16 };
+            }
+            drawShadowLimb({ x: hip.x - 5, y: hip.y }, bKnee, bFoot, 14.5, 11.5, wrapWhite, true);
+
+            // --- 2. REAR ARM (COCKED GUARD / CROSS PUNCH + WHITE WRIST WRAP) ---
+            let bElbow = { x: -14, y: shoulder.y + 18 };
+            let bFist = { x: 8, y: shoulder.y + 11 };
+            if (f.state === 'attack' && f.attackKind === 'punch' && f.comboStep === 2) {
+                const sp = f.pose.swingProg;
+                bElbow = { x: -14 + sp * 40, y: shoulder.y + 18 - sp * 16 };
+                bFist = { x: 8 + sp * 62, y: shoulder.y + 11 - sp * 11 };
+            } else if (f.state === 'special') {
+                bElbow = { x: 26, y: shoulder.y + 9 };
+                bFist = { x: 48, y: shoulder.y + 9 };
+            }
+            drawShadowLimb({ x: shoulder.x - 6, y: shoulder.y + 2 }, bElbow, bFist, 11.5, 10, wrapWhite, false);
+
+            if (['sai', 'claws', 'twinswords'].includes(f.weapon.type)) {
+                drawSilhouetteWeapon(f.weapon, bFist, -0.45);
+            }
+
+            // --- 3. SLEEK ATHLETIC V-TAPER TORSO ---
+            ctx.save();
+            ctx.translate(hip.x, hip.y);
+            ctx.rotate(lean);
+
+            ctx.fillStyle = black;
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-13, 3);
+            ctx.lineTo(-19, -45);
+            ctx.quadraticCurveTo(0, -51, 20, -45);
+            ctx.lineTo(14, 3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = rim;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(-16, -43);
+            ctx.quadraticCurveTo(0, -49, 17, -43);
+            ctx.stroke();
+
+            // --- 4. WIDE KNOTTED MARTIAL ARTS BELT + 2 FLOWING TAILS ---
+            const tailExtra = (beltLvl - 1) * 7;
+            ctx.fillStyle = beltColor;
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(-15, -8, 30, 8.5, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            // Front-Right Belt Knot
+            ctx.beginPath();
+            ctx.roundRect(4, -9.5, 9, 11, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            // Flowing Belt Tail 1
+            ctx.beginPath();
+            ctx.moveTo(6, -1);
+            ctx.quadraticCurveTo(-10, 12, -28 - tailExtra + wave2, 16);
+            ctx.lineTo(-24 - tailExtra + wave2, 24);
+            ctx.quadraticCurveTo(-6, 17, 10, 1);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Flowing Belt Tail 2
+            ctx.beginPath();
+            ctx.moveTo(9, -1);
+            ctx.quadraticCurveTo(0, 15, -15 - tailExtra + wave1, 26);
+            ctx.lineTo(-9 - tailExtra + wave1, 30);
+            ctx.quadraticCurveTo(3, 18, 12, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            if (beltLvl >= 2) {
+                ctx.strokeStyle = beltTrim;
+                ctx.lineWidth = beltLvl === 3 ? 2.2 : 1.3;
+                ctx.strokeRect(-14, -7, 28, 6.5);
+            }
+
+            ctx.restore();
+
+            // --- 5. THICK LAYERED DRAPED NECK SCARF COWL ---
+            ctx.fillStyle = bandShade;
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(shoulder.x + 1, shoulder.y - 2, 19, 10.5, 0.08, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = bandColor;
+            ctx.beginPath();
+            ctx.ellipse(shoulder.x + 2, shoulder.y - 5, 18, 8.5, 0.06, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = bandShade;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(shoulder.x + 2, shoulder.y - 4, 13, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+
+            const scarfLen = 28 + (bandLvl - 1) * 8;
+            ctx.fillStyle = bandColor;
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(shoulder.x - 13, shoulder.y - 3);
+            ctx.quadraticCurveTo(shoulder.x - 28, shoulder.y + 4, shoulder.x - 14 - scarfLen + wave2, shoulder.y + 18);
+            ctx.lineTo(shoulder.x - 9 - scarfLen + wave2, shoulder.y + 25);
+            ctx.quadraticCurveTo(shoulder.x - 22, shoulder.y + 10, shoulder.x - 10, shoulder.y + 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // --- 6. STYLIZED ANIME HEAD (~21px), 5 SPIKY HAIR TUFTS, HEADBAND & GLOWING EYES ---
+            ctx.fillStyle = black;
+            ctx.fillRect(head.x - 5.5, head.y + 12, 11, 13);
+
+            ctx.beginPath();
+            ctx.arc(head.x, head.y, 21, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 5 Swept-Back Spiky Anime Hair Tufts
+            ctx.fillStyle = black;
+            ctx.beginPath();
+            ctx.moveTo(head.x - 18, head.y - 9);
+            ctx.lineTo(head.x - 29, head.y - 19);
+            ctx.lineTo(head.x - 16, head.y - 18);
+            ctx.lineTo(head.x - 23, head.y - 31);
+            ctx.lineTo(head.x - 9, head.y - 24);
+            ctx.lineTo(head.x - 7, head.y - 37);
+            ctx.lineTo(head.x + 3, head.y - 25);
+            ctx.lineTo(head.x + 11, head.y - 35);
+            ctx.lineTo(head.x + 14, head.y - 22);
+            ctx.lineTo(head.x + 23, head.y - 25);
+            ctx.lineTo(head.x + 18, head.y - 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = rim;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(head.x - 7, head.y - 35);
+            ctx.lineTo(head.x + 3, head.y - 24);
+            ctx.lineTo(head.x + 11, head.y - 33);
+            ctx.stroke();
+
+            // Wide Cloth Headband Across Forehead
+            ctx.fillStyle = bandColor;
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.roundRect(head.x - 21, head.y - 11.5, 42, 8, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            // Dual Long Tapering Flowing Headband Ribbons
+            const hbTailLen = 40 + (bandLvl - 1) * 10;
+            ctx.beginPath();
+            ctx.moveTo(head.x - 19, head.y - 9);
+            ctx.quadraticCurveTo(head.x - 36, head.y - 18 + wave1, head.x - 20 - hbTailLen, head.y - 6 + wave1);
+            ctx.lineTo(head.x - 17 - hbTailLen, head.y + 3 + wave1);
+            ctx.quadraticCurveTo(head.x - 33, head.y - 7 + wave1, head.x - 19, head.y - 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = bandShade;
+            ctx.beginPath();
+            ctx.moveTo(head.x - 19, head.y - 5);
+            ctx.quadraticCurveTo(head.x - 34, head.y + 4 + wave2, head.x - 14 - hbTailLen * 0.88, head.y + 14 + wave2);
+            ctx.lineTo(head.x - 11 - hbTailLen * 0.88, head.y + 21 + wave2);
+            ctx.quadraticCurveTo(head.x - 29, head.y + 10 + wave2, head.x - 18, head.y - 1);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Sharp Angled Glowing White Anime Eyes
+            ctx.save();
+            ctx.shadowBlur = 14;
+            ctx.shadowColor = f.eyeColor;
+            ctx.fillStyle = f.eyeColor;
+
+            ctx.beginPath();
+            ctx.moveTo(head.x + 1, head.y - 1);
+            ctx.quadraticCurveTo(head.x + 6, head.y - 1.5, head.x + 9, head.y + 2);
+            ctx.quadraticCurveTo(head.x + 4, head.y + 4.5, head.x + 1, head.y - 1);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(head.x + 19.5, head.y - 1);
+            ctx.quadraticCurveTo(head.x + 14.5, head.y - 1.5, head.x + 11.5, head.y + 2);
+            ctx.quadraticCurveTo(head.x + 16.5, head.y + 4.5, head.x + 19.5, head.y - 1);
+            ctx.fill();
+            ctx.restore();
+
+            // --- 7. LEAD LEG (WIDE ATHLETIC STANCE + WHITE SHIN WRAP + HIGH KICK) ---
+            let fKnee = { x: 20 + stride * 18, y: -27 + crouch * 0.45 };
+            let fFoot = { x: 30 + stride * 24, y: -5 };
+
+            if (isAir) {
+                fKnee = { x: 26, y: -48 };
+                fFoot = { x: 44, y: -32 };
+            }
+            if (f.state === 'attack' && f.attackKind === 'kick') {
+                const kp = f.pose.kickProg;
+                const targetKneeY = f.comboStep === 2 ? -82 : -66;
+                const targetFootY = f.comboStep === 2 ? -102 : -64;
+                fKnee = { x: 20 + kp * 26, y: -27 + kp * (targetKneeY + 27) };
+                fFoot = { x: 30 + kp * 64, y: -5 + kp * (targetFootY + 5) };
+            }
+            drawShadowLimb({ x: hip.x + 5, y: hip.y }, fKnee, fFoot, 15, 12, wrapWhite, true);
+
+            // --- 8. LEAD ARM (READY GUARD + WHITE FOREARM WRAP + EQUIPPED WEAPON) ---
+            let fElbow = { x: 18, y: shoulder.y + 19 };
+            let fFist = { x: 34, y: shoulder.y + 4 };
+
+            const bw = f.pose.blockLerp;
+            if (bw > 0.05) {
+                fElbow = { x: 18 + bw * 6, y: shoulder.y + 19 - bw * 11 };
+                fFist = { x: 34 - bw * 7, y: shoulder.y + 4 - bw * 24 };
+            }
+
+            if (f.state === 'attack' && f.attackKind === 'punch') {
+                const sp = f.pose.swingProg;
+                if (f.comboStep === 1) {
+                    fElbow = { x: 18 + sp * 20, y: shoulder.y + 19 - sp * 17 };
+                    fFist = { x: 34 + sp * 40, y: shoulder.y + 4 - sp * 4 };
+                } else if (f.comboStep === 3) {
+                    fElbow = { x: 18 + sp * 16, y: shoulder.y + 19 - sp * 30 };
+                    fFist = { x: 34 + sp * 32, y: shoulder.y + 4 - sp * 42 };
+                } else {
+                    fElbow = { x: 18 + sp * 16, y: shoulder.y + 19 - sp * 14 };
+                    fFist = { x: 34 + sp * 34, y: shoulder.y + 4 - sp * 2 };
+                }
+            } else if (f.state === 'special') {
+                fElbow = { x: 28, y: shoulder.y + 2 };
+                fFist = { x: 50, y: shoulder.y + 2 };
+            } else if (f.state === 'victory') {
+                fElbow = { x: 15, y: shoulder.y - 18 };
+                fFist = { x: 18, y: shoulder.y - 48 };
+            }
+
+            drawShadowLimb({ x: shoulder.x + 6, y: shoulder.y + 2 }, fElbow, fFist, 12, 10.5, wrapWhite, false);
+
+            let wpnAng = -0.85;
+            if (bw > 0.3) wpnAng = -1.45;
+            else if (f.state === 'attack' && f.attackKind === 'punch') {
+                wpnAng = -0.85 + f.pose.swingProg * (f.comboStep === 3 ? 1.25 : 0.95);
+            }
+            drawSilhouetteWeapon(f.weapon, fFist, wpnAng);
+
+            ctx.restore();
+        }
+
+        function drawSilhouetteWeapon(weapon, hand, angle) {
+            const type = weapon.type;
+            if (type === 'unarmed') return;
+
+            const lvl = weapon.level || 1;
+            const scaleLen = 1 + (lvl - 1) * 0.12;
+            const black = '#09090d';
+            const glint = 'rgba(255, 255, 255, 0.35)';
+
+            ctx.save();
+            ctx.translate(hand.x, hand.y);
+            ctx.rotate(angle);
+            ctx.scale(scaleLen, scaleLen);
+
+            ctx.fillStyle = black;
+            ctx.strokeStyle = glint;
+            ctx.lineWidth = 1;
+
+            if (type === 'knuckles') {
+                ctx.beginPath();
+                ctx.roundRect(2, -6, 9, 13, 3);
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'dagger') {
+                ctx.fillRect(-8, -2, 10, 4);
+                ctx.beginPath();
+                ctx.moveTo(2, -3);
+                ctx.lineTo(34, 0);
+                ctx.lineTo(2, 3);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'claws') {
+                for (let c = -4; c <= 4; c += 4) {
+                    ctx.beginPath();
+                    ctx.moveTo(3, c - 1);
+                    ctx.lineTo(30, c);
+                    ctx.lineTo(3, c + 1);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            } else if (type === 'sai') {
+                ctx.fillRect(-10, -2, 12, 4);
+                ctx.beginPath();
+                ctx.moveTo(2, -1.8);
+                ctx.lineTo(42, 0);
+                ctx.lineTo(2, 1.8);
+                ctx.closePath();
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(6, 0, 8, -Math.PI * 0.5, Math.PI * 0.5);
+                ctx.stroke();
+            } else if (type === 'tonfa') {
+                ctx.beginPath();
+                ctx.roundRect(-24, -3, 44, 6, 2);
+                ctx.fill();
+            } else if (type === 'nunchaku') {
+                ctx.fillRect(-2, -2.5, 24, 5);
+                ctx.strokeStyle = black;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(22, 0);
+                ctx.lineTo(34, 6);
+                ctx.stroke();
+                ctx.fillRect(34, 3.5, 24, 5);
+            } else if (type === 'staff') {
+                ctx.beginPath();
+                ctx.roundRect(-48, -3, 138, 6, 3);
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'sword' || type === 'katana' || type === 'twinswords') {
+                ctx.fillRect(-14, -2.5, 16, 5);
+                ctx.fillRect(2, -7, 3.5, 14);
+                ctx.beginPath();
+                ctx.moveTo(5, -2.5);
+                ctx.quadraticCurveTo(44, -4, 80, -6);
+                ctx.lineTo(75, 1.5);
+                ctx.quadraticCurveTo(42, 2, 5, 2.5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'broadsword') {
+                ctx.fillRect(-15, -3, 17, 6);
+                ctx.fillRect(2, -8, 4, 16);
+                ctx.beginPath();
+                ctx.moveTo(6, -5);
+                ctx.lineTo(76, -6);
+                ctx.lineTo(84, 0);
+                ctx.lineTo(76, 6);
+                ctx.lineTo(6, 5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'axe') {
+                ctx.fillRect(-28, -2.5, 86, 5);
+                ctx.beginPath();
+                ctx.moveTo(38, -2);
+                ctx.quadraticCurveTo(54, -22, 64, -18);
+                ctx.quadraticCurveTo(68, 0, 64, 18);
+                ctx.quadraticCurveTo(54, 22, 38, 2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'hammer') {
+                ctx.fillRect(-30, -3, 92, 6);
+                ctx.beginPath();
+                ctx.roundRect(44, -18, 22, 36, 3);
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'spear' || type === 'glaive') {
+                ctx.fillRect(-46, -2.5, 122, 5);
+                ctx.beginPath();
+                ctx.moveTo(76, -4);
+                ctx.quadraticCurveTo(96, -6, 114, 0);
+                ctx.quadraticCurveTo(96, 5, 76, 3);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'trident') {
+                ctx.fillRect(-46, -2.5, 118, 5);
+                ctx.beginPath();
+                ctx.moveTo(72, -1.5);
+                ctx.lineTo(108, 0);
+                ctx.lineTo(72, 1.5);
+                ctx.moveTo(72, -8);
+                ctx.lineTo(98, -8);
+                ctx.moveTo(72, 8);
+                ctx.lineTo(98, 8);
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'halberd') {
+                ctx.fillRect(-46, -2.5, 126, 5);
+                ctx.beginPath();
+                ctx.moveTo(80, -3);
+                ctx.lineTo(112, 0);
+                ctx.lineTo(80, 3);
+                ctx.moveTo(64, 2);
+                ctx.quadraticCurveTo(80, 22, 92, 14);
+                ctx.lineTo(84, 2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'chainblade' || type === 'scythe') {
+                ctx.fillRect(-34, -2.5, 112, 5);
+                ctx.beginPath();
+                ctx.moveTo(74, -2);
+                ctx.quadraticCurveTo(92, 26, 62, 42);
+                ctx.quadraticCurveTo(78, 22, 68, 2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function draw() {
+            try {
+                ctx.save();
+                if (screenShake > 0) {
+                    ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+                }
+
+                drawBackground();
+
+                if (gameState === STATE.HOME) {
+                    if (previewHero) drawShadowRyuCharacter(previewHero);
+                    ctx.restore();
+                    return;
+                }
+
+                if (p1 && p2) {
+                    if (p1.state === 'attack') {
+                        drawShadowRyuCharacter(p2);
+                        drawShadowRyuCharacter(p1);
+                    } else {
+                        drawShadowRyuCharacter(p1);
+                        drawShadowRyuCharacter(p2);
+                    }
+                }
+
+                // Weapon Slash Arcs
+                for (const sl of slashTrails) {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, sl.alpha);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    if (sl.facing === 1) ctx.arc(sl.x - 24, sl.y, sl.radius, -0.75, 0.75);
+                    else ctx.arc(sl.x + 24, sl.y, sl.radius, Math.PI - 0.75, Math.PI + 0.75);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Chi Blast Projectiles
+                for (const p of projectiles) {
+                    ctx.save();
+                    ctx.shadowBlur = 22;
+                    ctx.shadowColor = '#38bdf8';
+                    ctx.fillStyle = '#e0f2fe';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+                    ctx.beginPath();
+                    ctx.ellipse(p.x - Math.sign(p.vx) * 26, p.y, 34, 12, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Hit Particles
+                for (const pt of particles) {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, pt.alpha);
+                    ctx.fillStyle = pt.color;
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Combat Callouts
+                for (const fc of floatingCallouts) {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, fc.alpha);
+                    ctx.font = '900 16px Orbitron, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#09090d';
+                    ctx.fillText(fc.text, fc.x + 1.5, fc.y + 1.5);
+                    ctx.fillStyle = fc.color;
+                    ctx.fillText(fc.text, fc.x, fc.y);
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            } catch (err) {}
+        }
+
+        /**
+         * ============================================================================
+         * 11. MAIN ANIMATION LOOP & SHADOW FIGHT 2 4-WAY FLOATING JOYSTICK
+         * ============================================================================
+         */
+        let lastFrame = 0;
+        function mainLoop(ts) {
+            if (!lastFrame) lastFrame = ts;
+            const dt = Math.min(0.05, (ts - lastFrame) / 1000);
+            lastFrame = ts;
+
+            update(dt);
+            draw();
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        // Shadow Fight 2 Floating 4-Way Circular Joystick
+        const joyZone = document.getElementById('joyTouchZone');
+        const joyBase = document.getElementById('floatingJoyBase');
+        const joyThumb = document.getElementById('floatingJoyThumb');
+        const joyUp = document.getElementById('joyUp');
+        const joyDown = document.getElementById('joyDown');
+        const joyLeft = document.getElementById('joyLeft');
+        const joyRight = document.getElementById('joyRight');
+
+        let joyTouchId = null;
+        let joyCenter = { x: 88, y: height - 84 };
+
+        function resetJoystick() {
+            controls.left = false;
+            controls.right = false;
+            controls.up = false;
+            controls.down = false;
+            joyThumb.style.transform = 'translate(0px, 0px)';
+            [joyUp, joyDown, joyLeft, joyRight].forEach(el => el.classList.remove('text-amber-300', 'font-bold'));
+        }
+
+        function mapTouchToAppCoords(clientX, clientY) {
+            if (!isPortraitRotated) {
+                return { x: clientX, y: clientY };
+            }
+            // In 90deg clockwise rotation around center:
+            // Screen top-right maps to app top-left, screen bottom-right maps to app top-right
+            const winW = window.innerWidth;
+            const winH = window.innerHeight;
+            const appW = winH;
+            const appH = winW;
+            const rx = clientY;
+            const ry = appH - clientX;
+            return { x: Math.max(0, Math.min(appW, rx)), y: Math.max(0, Math.min(appH, ry)) };
+        }
+
+        function processJoystickMove(clientX, clientY) {
+            const pt = mapTouchToAppCoords(clientX, clientY);
+            const dx = pt.x - joyCenter.x;
+            const dy = pt.y - joyCenter.y;
+            const maxR = 40;
+            const dist = Math.hypot(dx, dy);
+            const clamped = Math.min(maxR, dist);
+            const ang = Math.atan2(dy, dx);
+
+            joyThumb.style.transform = `translate(${Math.cos(ang) * clamped}px, ${Math.sin(ang) * clamped}px)`;
+
+            controls.left = false;
+            controls.right = false;
+            controls.up = false;
+            controls.down = false;
+            [joyUp, joyDown, joyLeft, joyRight].forEach(el => el.classList.remove('text-amber-300', 'font-bold'));
+
+            if (dist > 15) {
+                if (Math.abs(dx) >= Math.abs(dy)) {
+                    if (dx < 0) {
+                        controls.left = true;
+                        joyLeft.classList.add('text-amber-300', 'font-bold');
+                    } else {
+                        controls.right = true;
+                        joyRight.classList.add('text-amber-300', 'font-bold');
+                    }
+                } else {
+                    if (dy < 0) {
+                        controls.up = true;
+                        joyUp.classList.add('text-amber-300', 'font-bold');
+                    } else {
+                        controls.down = true;
+                        joyDown.classList.add('text-amber-300', 'font-bold');
+                    }
+                }
+            }
+        }
+
+        joyZone.addEventListener('touchstart', e => {
+            e.preventDefault();
+            if (joyTouchId !== null) return;
+            const t = e.changedTouches[0];
+            joyTouchId = t.identifier;
+
+            const pt = mapTouchToAppCoords(t.clientX, t.clientY);
+            joyCenter = { x: pt.x, y: pt.y };
+            joyBase.style.left = `${pt.x - 62}px`;
+            joyBase.style.top = `${pt.y - 62}px`;
+            joyBase.style.bottom = 'auto';
+            processJoystickMove(t.clientX, t.clientY);
+        }, { passive: false });
+
+        joyZone.addEventListener('touchmove', e => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (t.identifier === joyTouchId) {
+                    processJoystickMove(t.clientX, t.clientY);
+                    break;
+                }
+            }
+        }, { passive: false });
+
+        const releaseJoy = e => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joyTouchId) {
+                    joyTouchId = null;
+                    resetJoystick();
+                    joyBase.style.left = '26px';
+                    joyBase.style.top = 'auto';
+                    joyBase.style.bottom = '22px';
+                    break;
+                }
+            }
+        };
+        joyZone.addEventListener('touchend', releaseJoy);
+        joyZone.addEventListener('touchcancel', releaseJoy);
+
+        // Desktop Mouse Drag Support for Floating Joystick
+        let mouseJoyActive = false;
+        joyZone.addEventListener('mousedown', e => {
+            mouseJoyActive = true;
+            const pt = mapTouchToAppCoords(e.clientX, e.clientY);
+            joyCenter = { x: pt.x, y: pt.y };
+            joyBase.style.left = `${pt.x - 62}px`;
+            joyBase.style.top = `${pt.y - 62}px`;
+            joyBase.style.bottom = 'auto';
+            processJoystickMove(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', e => {
+            if (mouseJoyActive) processJoystickMove(e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', () => {
+            if (mouseJoyActive) {
+                mouseJoyActive = false;
+                resetJoystick();
+                joyBase.style.left = '26px';
+                joyBase.style.top = 'auto';
+                joyBase.style.bottom = '22px';
+            }
+        });
+
+        // Circular Action Buttons (PUNCH, KICK, SPECIAL)
+        document.querySelectorAll('[data-action]').forEach(btn => {
+            const act = btn.dataset.action;
+            const onDown = e => {
+                e.preventDefault();
+                btn.classList.add('pressed');
+                if (p1) triggerAttack(p1, act);
+            };
+            const onUp = e => {
+                e.preventDefault();
+                btn.classList.remove('pressed');
+            };
+            btn.addEventListener('touchstart', onDown, { passive: false });
+            btn.addEventListener('touchend', onUp, { passive: false });
+            btn.addEventListener('mousedown', onDown);
+            btn.addEventListener('mouseup', onUp);
+            btn.addEventListener('mouseleave', onUp);
+        });
+
+        // Keyboard Controls
+        window.addEventListener('keydown', e => {
+            if (e.repeat) return;
+            const c = e.code;
+            if (c === 'ArrowLeft' || c === 'KeyA') {
+                const now = performance.now();
+                if (now - lastDirTap.left < 230 && p1) triggerBackdash(p1, -1);
+                lastDirTap.left = now;
+                controls.left = true;
+            } else if (c === 'ArrowRight' || c === 'KeyD') {
+                const now = performance.now();
+                if (now - lastDirTap.right < 230 && p1) triggerBackdash(p1, 1);
+                lastDirTap.right = now;
+                controls.right = true;
+            } else if (c === 'ArrowUp' || c === 'KeyW') {
+                controls.up = true;
+            } else if (c === 'ArrowDown' || c === 'KeyS') {
+                controls.down = true;
+            } else if ((c === 'KeyJ' || c === 'KeyZ') && p1) {
+                triggerAttack(p1, 'punch');
+            } else if ((c === 'KeyK' || c === 'KeyX') && p1) {
+                triggerAttack(p1, 'kick');
+            } else if ((c === 'KeyU' || c === 'KeyV' || c === 'Space') && gameState === STATE.FIGHTING && p1) {
+                e.preventDefault();
+                triggerAttack(p1, 'special');
+            } else if (c === 'Escape' || c === 'KeyP') {
+                if (gameState === STATE.FIGHTING) {
+                    gameState = STATE.PAUSED;
+                    document.getElementById('pauseModal').classList.remove('hidden');
+                } else if (gameState === STATE.PAUSED) {
+                    gameState = STATE.FIGHTING;
+                    document.getElementById('pauseModal').classList.add('hidden');
+                }
+            }
+        });
+
+        window.addEventListener('keyup', e => {
+            const c = e.code;
+            if (c === 'ArrowLeft' || c === 'KeyA') controls.left = false;
+            else if (c === 'ArrowRight' || c === 'KeyD') controls.right = false;
+            else if (c === 'ArrowUp' || c === 'KeyW') controls.up = false;
+            else if (c === 'ArrowDown' || c === 'KeyS') controls.down = false;
+        });
+
+        // Home & Modal UI Buttons
+        document.querySelectorAll('[data-gear-tab]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                audio.init();
+                openGearModal(btn.dataset.gearTab);
+            });
+        });
+        document.getElementById('closeGearModalBtn').addEventListener('click', closeGearModal);
+
+        document.getElementById('homeFightBtn').addEventListener('click', startFight);
+        document.getElementById('resContinueBtn').addEventListener('click', startFight);
+
+        function returnHome() {
+            gameState = STATE.HOME;
+            hideBanner();
+            document.getElementById('pauseModal').classList.add('hidden');
+            document.getElementById('resultModal').classList.add('hidden');
+            document.getElementById('fightHud').classList.add('hidden');
+            document.getElementById('combatControls').classList.add('hidden');
+            document.getElementById('homeOverlay').classList.remove('hidden');
+            refreshHomePreview();
+        }
+
+        document.getElementById('quitHomeBtn').addEventListener('click', returnHome);
+        document.getElementById('resDojoBtn').addEventListener('click', returnHome);
+
+        document.getElementById('fightPauseBtn').addEventListener('click', () => {
+            if (gameState === STATE.FIGHTING) {
+                gameState = STATE.PAUSED;
+                document.getElementById('pauseModal').classList.remove('hidden');
+            }
+        });
+        document.getElementById('resumeBtn').addEventListener('click', () => {
+            gameState = STATE.FIGHTING;
+            document.getElementById('pauseModal').classList.add('hidden');
+        });
+
+        function toggleMuteAll() {
+            const muted = audio.toggleMute();
+            document.getElementById('homeAudioIcon').textContent = muted ? '🔇' : '🔊';
+            document.getElementById('fightAudioIcon').textContent = muted ? '🔇' : '🔊';
+        }
+        document.getElementById('homeAudioBtn').addEventListener('click', toggleMuteAll);
+        document.getElementById('fightAudioBtn').addEventListener('click', toggleMuteAll);
+
+        document.getElementById('homeFullscreenBtn').addEventListener('click', () => {
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                enterLandscapeFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+        });
+
+        function onFirstUserGesture() {
+            if (!autoLandscapeInitialized) {
+                autoLandscapeInitialized = true;
+                enterLandscapeFullscreen();
+                audio.init();
+                audio.startMusic();
+            }
+        }
+        window.addEventListener('pointerdown', onFirstUserGesture, { passive: true });
+        window.addEventListener('touchstart', onFirstUserGesture, { passive: true });
+
+        // Boot Game Immediately & Safely
+        function bootGame() {
+            loadGameSave();
+            resizeViewport();
+            initAmbientPetals();
+            refreshHomePreview();
+            enterLandscapeFullscreen();
+            lastFrame = performance.now();
+            requestAnimationFrame(mainLoop);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootGame);
+        } else {
+            bootGame();
+        }
+    </script>
+</body>
+</html>
